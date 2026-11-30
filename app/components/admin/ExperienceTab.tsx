@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import isEqual from "lodash/isEqual";
 import { ErrorBanner } from "../common/ErrorBanner";
 import { TagList } from "../common/Tag";
 import { StatusBadge } from "../common/StatusBadge";
@@ -40,6 +39,12 @@ const toPayload = (form: ExperienceFormData): ExperiencePayload => ({
   endDate: form.endDate || null,
   tags: form.tags.map((tag: Tag) => tag.id).sort((a: number, b: number) => a - b),
 });
+
+/**
+ * Same content? Both payloads come from `toPayload`, so their keys are in the same order and the
+ * tag ids sorted: comparing their JSON is enough (no deep-equal library needed).
+ */
+const samePayload = (a: ExperiencePayload, b: ExperiencePayload): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 const VISIBLE_TAGS = 4;
 
@@ -118,7 +123,7 @@ export function ExperienceTab(): JSX.Element {
       formData.tags.length > 0,
   );
 
-  const hasEditChanges = editingExperience ? !isEqual(toPayload(formData), toPayload(toForm(editingExperience))) : true;
+  const hasEditChanges = editingExperience ? !samePayload(toPayload(formData), toPayload(toForm(editingExperience))) : true;
 
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
