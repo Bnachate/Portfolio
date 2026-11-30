@@ -1,9 +1,5 @@
+import { getCachedPublicHero, listCachedExperiences, listCachedProjects, listCachedTags, listCachedSkillDomains } from "@/server/cache";
 import type { Metadata } from "next";
-import { getPublicHero } from "@/server/services/hero";
-import { listExperiences } from "@/server/services/experiences";
-import { listProjects } from "@/server/services/projects";
-import { listTags } from "@/server/services/tags";
-import { listSkillDomains } from "@/server/services/skill-domains";
 import { LANGUAGES, type Language } from "@/app/config/content";
 import { SiteHeader } from "@/app/components/site/SiteHeader";
 import { SiteFooter } from "@/app/components/site/SiteFooter";
@@ -22,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SkillsPage(): Promise<JSX.Element> {
-  const [hero, experiences, projects, tags, domains] = await Promise.all([getPublicHero(), listExperiences(), listProjects(), listTags(), listSkillDomains()]);
+  const [hero, experiences, projects, tags, domains] = await Promise.all([getCachedPublicHero(), listCachedExperiences(), listCachedProjects(), listCachedTags(), listCachedSkillDomains()]);
   const groups = buildSkillGroups(domains, tags, experiences, projects);
 
   return (

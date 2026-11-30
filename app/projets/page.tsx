@@ -1,6 +1,5 @@
+import { getCachedPublicHero, listCachedProjects } from "@/server/cache";
 import type { Metadata } from "next";
-import { getPublicHero } from "@/server/services/hero";
-import { listProjects } from "@/server/services/projects";
 import { CASE_STUDIES_ENABLED } from "@/app/config/content";
 import { SiteHeader } from "@/app/components/site/SiteHeader";
 import { SiteFooter } from "@/app/components/site/SiteFooter";
@@ -23,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ProjectsPage(): Promise<JSX.Element> {
-  const [hero, projects] = await Promise.all([getPublicHero(), listProjects()]);
+  const [hero, projects] = await Promise.all([getCachedPublicHero(), listCachedProjects()]);
 
   return (
     <div className="min-h-screen">

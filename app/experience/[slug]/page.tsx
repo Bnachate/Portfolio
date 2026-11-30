@@ -1,7 +1,6 @@
+import { getCachedPublicHero, findCachedEmployer } from "@/server/cache";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublicHero } from "@/server/services/hero";
-import { findEmployer } from "@/server/services/experiences";
 import { SiteHeader } from "@/app/components/site/SiteHeader";
 import { SiteFooter } from "@/app/components/site/SiteFooter";
 import { Section, TileLink } from "@/app/components/site/ui";
@@ -20,7 +19,7 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
 
 // Slugs are lowercase letters, digits and dashes: anything else never reaches the database
-const loadEmployer = (slug: string): Promise<EmployerDTO | null> => (/^[a-z0-9-]{1,120}$/.test(slug) ? findEmployer(slug) : Promise.resolve(null));
+const loadEmployer = (slug: string): Promise<EmployerDTO | null> => (/^[a-z0-9-]{1,120}$/.test(slug) ? findCachedEmployer(slug) : Promise.resolve(null));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const employer = await loadEmployer((await params).slug);
@@ -44,7 +43,7 @@ function PageSection({ title, children }: { title: string; children: React.React
 }
 
 export default async function EmployerPage({ params }: Props): Promise<JSX.Element> {
-  const [employer, hero] = await Promise.all([loadEmployer((await params).slug), getPublicHero()]);
+  const [employer, hero] = await Promise.all([loadEmployer((await params).slug), getCachedPublicHero()]);
   if (!employer) notFound();
 
   return (

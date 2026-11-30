@@ -1,7 +1,6 @@
+import { getCachedPublicHero, findCachedProject } from "@/server/cache";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getPublicHero } from "@/server/services/hero";
-import { findProject } from "@/server/services/projects";
 import { CASE_STUDIES_ENABLED } from "@/app/config/content";
 import { SiteHeader } from "@/app/components/site/SiteHeader";
 import { SiteFooter } from "@/app/components/site/SiteFooter";
@@ -23,7 +22,7 @@ type Props = { params: Promise<{ id: string }> };
 async function loadProject(rawId: string): Promise<ProjectDTO | null> {
   const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0) return null;
-  return findProject(id);
+  return findCachedProject(id);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -50,7 +49,7 @@ function CaseSection({ title, children }: { title: string; children: React.React
 export default async function ProjectPage({ params }: Props): Promise<JSX.Element> {
   // Case studies are being written: send visitors to the home page meanwhile (temporary redirect)
   if (!CASE_STUDIES_ENABLED) redirect("/");
-  const [project, hero] = await Promise.all([loadProject((await params).id), getPublicHero()]);
+  const [project, hero] = await Promise.all([loadProject((await params).id), getCachedPublicHero()]);
   if (!project) notFound();
 
   const achievements: string[] = project.achievements ? toBulletPoints(project.achievements) : [];
