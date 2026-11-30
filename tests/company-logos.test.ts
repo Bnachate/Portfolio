@@ -18,10 +18,10 @@ const byName = async (name: string) => (await companies()).find((company) => com
 const patch = (id: number, body: unknown) => call(companyRoute.PATCH, 'PATCH', `/api/companies/${id}`, { body, params: { id: String(id) } });
 
 describe('company logos', () => {
-  it('starts with the logos of Weborama and Ipocamp served by the site; Octelio shows its initials', async () => {
+  it('starts with the logos of the CV employers, served by the site', async () => {
     expect((await byName('Weborama')).logoUrl).toBe('/logos/weborama.png');
     expect((await byName('Ipocamp')).logoUrl).toBe('/logos/ipocamp.png');
-    expect((await byName('Octelio Conseil')).logoUrl).toBeNull();
+    expect((await byName('Octelio Conseil')).logoUrl).toBe('/logos/octelio-conseil.png');
   });
 
   it('accepts a path of the site or an http(s) URL, trimmed; empty means no logo', async () => {
@@ -58,7 +58,7 @@ describe('company logos', () => {
   });
 });
 
-describe('migration 0009 (company logos)', () => {
+describe('migrations 0009 and 0010 (company logos)', () => {
   it('sets the CV logos whatever the case of the name, and keeps a logo already set', async () => {
     const pg = new PGlite();
     const run = async (name: string) => {
@@ -72,16 +72,19 @@ describe('migration 0009 (company logos)', () => {
     await run('0007_portfolio_project_image');
     await run('0008_sessions');
     await run('0009_company_logos');
+    await run('0010_octelio_logo');
     const { rows } = await pg.query<{ slug: string; logo_url: string | null }>('SELECT slug, logo_url FROM companies ORDER BY slug');
     expect(rows).toEqual([
       { slug: 'ipocamp', logo_url: '/logos/ipocamp.png' },
-      { slug: 'octelio-conseil', logo_url: null },
+      { slug: 'octelio-conseil', logo_url: '/logos/octelio-conseil.png' },
       { slug: 'weborama', logo_url: '/logos/weborama.png' },
     ]);
     // Replaying the data part never overwrites a logo chosen in the admin
-    await pg.exec(`UPDATE companies SET logo_url = '/logos/autre.png' WHERE slug = 'ipocamp'`);
+    await pg.exec(`UPDATE companies SET logo_url = '/logos/autre.png' WHERE slug IN ('ipocamp', 'octelio-conseil')`);
     const sql = readFileSync(path.join(process.cwd(), 'drizzle', '0009_company_logos.sql'), 'utf8');
     for (const statement of sql.split('--> statement-breakpoint').slice(1)) await pg.exec(statement);
+    await run('0010_octelio_logo');
+    expect((await pg.query<{ logo_url: string }>(`SELECT logo_url FROM companies WHERE slug = 'octelio-conseil'`)).rows[0]!.logo_url).toBe('/logos/autre.png');
     expect((await pg.query<{ logo_url: string }>(`SELECT logo_url FROM companies WHERE slug = 'ipocamp'`)).rows[0]!.logo_url).toBe('/logos/autre.png');
     await pg.close();
   });

@@ -136,14 +136,15 @@ test.describe('Public site (visitor)', () => {
     await expect(tooltip).toBeHidden();
   });
 
-  test('employer logos load from the site, Octelio shows its initials; GitHub and LinkedIn links carry their icon (V15)', async ({ page }) => {
+  test('employer logos load from the site; GitHub and LinkedIn links carry their icon (V15)', async ({ page }) => {
     await page.goto('/experience');
     const cards = page.getByRole('region', { name: 'Entreprises' }).getByRole('link');
-    const weborama = cards.filter({ hasText: 'Weborama' }).getByTestId('company-logo').locator('img');
-    await expect(weborama).toHaveAttribute('src', '/logos/weborama.png');
-    // Really loaded (not a broken image)
-    await expect.poll(() => weborama.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-    await expect(cards.filter({ hasText: 'Octelio Conseil' }).getByTestId('company-logo')).toHaveText('OC');
+    for (const [name, file] of [['Weborama', 'weborama'], ['Ipocamp', 'ipocamp'], ['Octelio Conseil', 'octelio-conseil']] as const) {
+      const logo = cards.filter({ has: page.getByRole('heading', { level: 2, name }) }).getByTestId('company-logo').locator('img');
+      await expect(logo).toHaveAttribute('src', `/logos/${file}.png`);
+      // Really loaded (not a broken image)
+      await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    }
 
     await page.goto('/');
     const profiles = page.getByRole('navigation', { name: 'Profils en ligne' });

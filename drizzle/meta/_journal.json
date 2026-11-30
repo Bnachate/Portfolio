@@ -71,6 +71,13 @@
       "when": 1796049636621,
       "tag": "0009_company_logos",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796059946727,
+      "tag": "0010_octelio_logo",
+      "breakpoints": true
     }
   ]
 }
