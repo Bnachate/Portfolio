@@ -84,12 +84,12 @@ export default async function LegalNoticePage(): Promise<JSX.Element> {
               <p>
                 <strong className="font-semibold text-ink">Formulaire de contact.</strong> Votre nom, votre adresse e-mail, le sujet et votre
                 message sont enregistrés pour vous répondre (base légale : votre demande). Ils sont supprimés automatiquement au bout de{" "}
-                {CONTACT_RETENTION_MONTHS} mois.
+                {CONTACT_RETENTION_MONTHS} mois.
                 {emailNotifications && " Chaque message m'est aussi transmis par e-mail via le service Resend."}
               </p>
               <p>
                 <strong className="font-semibold text-ink">Protection contre les abus.</strong> Pour limiter les envois répétés, une empreinte
-                irréversible de votre adresse IP est conservée au plus 24 heures. L&apos;adresse elle-même n&apos;est jamais enregistrée.
+                irréversible de votre adresse IP est conservée au plus 24 heures. L&apos;adresse elle-même n&apos;est jamais enregistrée.
               </p>
               <p>
                 <strong className="font-semibold text-ink">Mesure d&apos;audience.</strong> Le site utilise Vercel Web Analytics, qui compte les
