@@ -34,7 +34,7 @@ export default defineConfig([
   // Application code: every parameter and every return type is written, `any` is forbidden.
   // Tests keep type inference (mocks and assertions would get very verbose).
   {
-    files: ["app/**/*.{ts,tsx}", "server/**/*.ts", "scripts/**/*.ts", "proxy.ts"],
+    files: ["app/**/*.{ts,tsx}", "server/**/*.ts", "scripts/**/*.ts"],
     rules: {
       "@typescript-eslint/typedef": ["error", {
         parameter: true,

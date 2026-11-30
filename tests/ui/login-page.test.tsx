@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, type AxiosResponse } from 'axios';
 import { routerMock } from './setup-ui';
-import LoginPage from '@/app/auth/login/page';
+import { LoginForm as LoginPage } from '@/app/auth/login/LoginForm';
 import { login } from '@/app/services/auth.service';
 
 vi.mock('@/app/services/auth.service', () => ({ login: vi.fn(), logout: vi.fn() }));

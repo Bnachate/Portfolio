@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { onlyRow } from '../db/rows';
 import { users } from '../db/schema';
+import { deleteUserSessions } from './sessions';
 
 const BCRYPT_COST = 12;
 
@@ -16,7 +17,10 @@ export async function verifyCredentials(email: string, password: string): Promis
   return { id: user.id, email: user.email, name: user.name };
 }
 
-/** Creates the admin, or resets its name/password if the email already exists. */
+/**
+ * Creates the admin, or resets its name/password if the email already exists.
+ * A reset logs out every open session: a leaked password or token stops working.
+ */
 export async function upsertAdmin(email: string, name: string, password: string): Promise<{ id: number; email: string }> {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
   const rows = await db
@@ -24,5 +28,7 @@ export async function upsertAdmin(email: string, name: string, password: string)
     .values({ email: email.toLowerCase(), name, passwordHash })
     .onConflictDoUpdate({ target: users.email, set: { name, passwordHash } })
     .returning({ id: users.id, email: users.email });
-  return onlyRow(rows, 'upsert admin');
+  const admin = onlyRow(rows, 'upsert admin');
+  await deleteUserSessions(admin.id);
+  return admin;
 }

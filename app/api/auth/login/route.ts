@@ -3,7 +3,8 @@ import { handler, parseBody } from '@/server/http';
 import { loginSchema } from '@/server/validation';
 import { rateLimit } from '@/server/rate-limit';
 import { verifyCredentials } from '@/server/services/users';
-import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from '@/server/auth/session';
+import { createSession } from '@/server/services/sessions';
+import { SESSION_COOKIE, sessionCookieOptions } from '@/server/auth/session';
 
 export const POST = handler(async (request: Request) => {
   const { email, password } = await parseBody(request, loginSchema);
@@ -14,7 +15,7 @@ export const POST = handler(async (request: Request) => {
     return NextResponse.json({ message: 'Email ou mot de passe incorrect' }, { status: 401 });
   }
 
-  const token = await createSessionToken({ userId: user.id, email: user.email });
+  const token = await createSession(user);
   const response = NextResponse.json({ data: user });
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions);
   return response;

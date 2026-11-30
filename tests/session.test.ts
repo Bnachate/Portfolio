@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SignJWT } from 'jose';
 import { createSessionToken, sessionCookieOptions, verifySessionToken } from '@/server/auth/session';
 
-const payload = { userId: 42, email: 'admin@example.com' };
+const payload = { userId: 42, email: 'admin@example.com', sessionId: 'session-id' };
 const secret = () => new TextEncoder().encode(process.env.SESSION_SECRET);
 const originalSecret = process.env.SESSION_SECRET;
 
