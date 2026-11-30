@@ -455,7 +455,7 @@ describe('Skills page', () => {
     // Empty domains ("Mobile") are hidden; "Autres" comes last
     expect(headings).toEqual(['API et données', 'Front-end', 'Autres', 'Langues']);
     const frontEnd = screen.getByRole('heading', { level: 2, name: 'Front-end' }).closest('section')!;
-    expect(within(frontEnd).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['React', 'Vue.js']);
+    expect(within(frontEnd).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Vue.js', 'React']);
     // Every skill looks the same for now: no legend, no current / previous wording
     expect(screen.queryByText(/poste actuel|poste précédent/)).not.toBeInTheDocument();
     // Tags used nowhere are not shown; tags without a domain go to "Autres"
@@ -530,12 +530,23 @@ describe('page data helpers', () => {
     expect(toBulletPoints('• Un\n- Deux\n\n* Trois\r\nQuatre')).toEqual(['Un', 'Deux', 'Trois', 'Quatre']);
   });
 
-  it('builds skill groups in domain order, skills alphabetical, still knowing the current ones', () => {
+  it('builds skill groups in domain order, most important skill first, still knowing the current ones', () => {
     const groups = buildSkillGroups(DOMAINS, TAGS, EXPERIENCES, [PROJECT]);
     expect(groups.map((g) => g.title)).toEqual(['API et données', 'Front-end', 'Autres']);
+    // Vue.js comes before React by importance, not alphabetically
     expect(groups[1]!.skills).toEqual([
-      { name: 'React', current: false },
       { name: 'Vue.js', current: true },
+      { name: 'React', current: false },
+    ]);
+  });
+
+  it('orders skills frameworks, then libraries, then languages; unlisted ones last, alphabetically', () => {
+    const names = ['CSS', 'Tailwind', 'TypeScript', 'Pinia', 'Zod', 'Next.js', 'Vue.js', 'Alpine', 'HTML'];
+    const tags = names.map((name, i) => ({ id: 100 + i, name, domainId: 3 }));
+    const used = { ...EXPERIENCES[0]!, tags: tags.map(({ id, name }) => ({ id, name })) };
+    const groups = buildSkillGroups(DOMAINS, tags, [used], []);
+    expect(groups.find((g) => g.title === 'Front-end')!.skills.map((s) => s.name)).toEqual([
+      'Vue.js', 'Next.js', 'Pinia', 'Tailwind', 'TypeScript', 'HTML', 'CSS', 'Alpine', 'Zod',
     ]);
   });
 
