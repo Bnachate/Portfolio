@@ -27,7 +27,7 @@ import { findEmployer, listEmployers, listExperiences, type EmployerDTO, type Ex
 import { listTags } from '@/server/services/tags';
 import { listSkillDomains } from '@/server/services/skill-domains';
 import { getSkillDomains } from '@/app/services/admin/skill-domains.service';
-import type { Experience, Hero as HeroData, Project } from '@/app/types/api';
+import type { Hero as HeroData } from '@/app/types/api';
 
 vi.mock('@/app/services/admin/contacts.service', () => ({
   sendContactMessage: vi.fn(),

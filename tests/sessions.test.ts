@@ -12,7 +12,7 @@ import { upsertAdmin } from '@/server/services/users';
 
 beforeAll(setupDatabase);
 
-const useToken = (token: string) => {
+const sendCookie = (token: string) => {
   (globalThis as { __testCookies?: Record<string, string> }).__testCookies = { [SESSION_COOKIE]: token };
 };
 
@@ -30,7 +30,7 @@ async function logIn(): Promise<string> {
 }
 
 const whoAmI = async (token: string) => {
-  useToken(token);
+  sendCookie(token);
   return (await call(me.GET, 'GET', '/api/auth/me')).status;
 };
 
@@ -39,7 +39,7 @@ describe('server-side sessions', () => {
     const token = await logIn();
     expect(await whoAmI(token)).toBe(200);
 
-    useToken(token);
+    sendCookie(token);
     expect((await call(logout.POST, 'POST', '/api/auth/logout')).status).toBe(200);
 
     // The browser dropped its cookie, but a stolen copy is now useless too
@@ -50,7 +50,7 @@ describe('server-side sessions', () => {
     const laptop = await logIn();
     const phone = await logIn();
 
-    useToken(laptop);
+    sendCookie(laptop);
     await call(logout.POST, 'POST', '/api/auth/logout');
 
     expect(await whoAmI(laptop)).toBe(401);
@@ -86,7 +86,7 @@ describe('server-side sessions', () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(token).not.toContain(row.idHash);
 
-    useToken('garbage');
+    sendCookie('garbage');
     const { status, headers } = await call(logout.POST, 'POST', '/api/auth/logout');
     expect(status).toBe(200);
     expect(headers.get('set-cookie')).toMatch(/Max-Age=0/i);
