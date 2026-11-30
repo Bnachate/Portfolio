@@ -1,4 +1,6 @@
 import { MessageSquareText, Mail, ShieldCheck, type LucideIcon } from "lucide-react";
+import { CONTACT_RETENTION_MONTHS } from "@/app/config/content";
+import { TextLink } from "@/app/components/common/AppLink";
 import type { JSX } from "react";
 
 // No email or phone number here on purpose: visitors reach out through the form,
@@ -19,7 +21,7 @@ const STEPS: Step[] = [
   {
     icon: ShieldCheck,
     title: "Vos données restent privées",
-    text: "Votre message n'est utilisé que pour vous répondre et n'est jamais partagé.",
+    text: `Votre message n'est utilisé que pour vous répondre, n'est jamais partagé et est supprimé au bout de ${CONTACT_RETENTION_MONTHS} mois.`,
   },
 ];
 
@@ -47,6 +49,14 @@ export function ContactInfo(): JSX.Element {
           </li>
         ))}
       </ol>
+
+      <p className="text-[15px] text-slate">
+        Le détail figure dans les{" "}
+        <TextLink href="/mentions-legales" variant="inline">
+          mentions légales
+        </TextLink>
+        .
+      </p>
     </div>
   );
 }

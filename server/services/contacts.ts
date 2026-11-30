@@ -1,4 +1,5 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, lt } from 'drizzle-orm';
+import { CONTACT_RETENTION_MONTHS } from '@/app/config/content';
 import { db } from '../db';
 import { contactMessages, type ContactStatus } from '../db/schema';
 import { HttpError } from '../http';
@@ -24,7 +25,27 @@ const publicColumns = {
   createdAt: contactMessages.createdAt,
 };
 
+// How long a message is kept (app/config/content.ts, also shown to visitors)
+export { CONTACT_RETENTION_MONTHS };
+
+/** First day of the retention window: older messages are deleted. */
+export function retentionLimit(now: Date = new Date()): Date {
+  const limit = new Date(now);
+  limit.setMonth(limit.getMonth() - CONTACT_RETENTION_MONTHS);
+  return limit;
+}
+
+/**
+ * Personal data is not kept longer than needed (GDPR): messages older than the retention
+ * period are deleted. Runs whenever messages are read or written, so no scheduled job is needed.
+ */
+export async function purgeExpiredContacts(now: Date = new Date()): Promise<number> {
+  const deleted = await db.delete(contactMessages).where(lt(contactMessages.createdAt, retentionLimit(now))).returning({ id: contactMessages.id });
+  return deleted.length;
+}
+
 export async function listContacts(): Promise<ContactMessageDTO[]> {
+  await purgeExpiredContacts();
   return db.select(publicColumns).from(contactMessages).orderBy(desc(contactMessages.createdAt));
 }
 
@@ -34,6 +55,7 @@ export async function createContact(input: { name: string; email: string; subjec
     .insert(contactMessages)
     .values(input)
     .returning({ id: contactMessages.id });
+  await purgeExpiredContacts();
   return contact;
 }
 

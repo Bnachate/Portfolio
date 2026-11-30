@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SiteHeader } from '@/app/components/site/SiteHeader';
@@ -12,6 +12,7 @@ import ExperiencePage from '@/app/experience/page';
 import EmployerPage from '@/app/experience/[slug]/page';
 import SkillsPage from '@/app/competences/page';
 import ContactPage from '@/app/contact/page';
+import LegalNoticePage from '@/app/mentions-legales/page';
 import sitemap from '@/app/sitemap';
 import { getPublicHero } from '@/server/services/hero';
 import { findProject, listProjects } from '@/server/services/projects';
@@ -358,7 +359,7 @@ describe('sitemap', () => {
     const urls = async () => (await sitemap()).map((entry) => new URL(entry.url).pathname);
     expect(await urls()).toContain('/projets/7');
     flags.caseStudies = false;
-    expect(await urls()).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/experience/weborama']);
+    expect(await urls()).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/mentions-legales', '/experience/weborama']);
   });
 
   it('dates each page with the latest change of what it shows', async () => {
@@ -381,7 +382,7 @@ describe('sitemap', () => {
     vi.mocked(getProjectDates).mockRejectedValueOnce(new Error('down'));
     vi.mocked(getEmployerDates).mockRejectedValueOnce(new Error('down'));
     const entries = await sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(['/', '/projets', '/experience', '/competences', '/contact']);
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/mentions-legales']);
     expect(entries.every((e) => e.lastModified === undefined)).toBe(true);
   });
 });
@@ -471,6 +472,49 @@ describe('Contact page', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Restons en contact' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'LinkedIn' })[0]).toHaveAttribute('href', HERO.linkedinUrl);
     noContactDetails(container);
+  });
+
+  it('says how long messages are kept and links to the legal notice', async () => {
+    render(await ContactPage());
+    expect(screen.getByText(/supprimé au bout de 12 mois/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'mentions légales' })).toHaveAttribute('href', '/mentions-legales');
+  });
+});
+
+describe('Legal notice page', () => {
+  afterEach(() => {
+    delete process.env.RESEND_API_KEY;
+  });
+
+  it('names the publisher and the hosts, states the retention periods, and shows no contact details', async () => {
+    const { container } = render(await LegalNoticePage());
+    expect(screen.getByRole('heading', { level: 1, name: 'Mentions légales' })).toBeInTheDocument();
+    for (const title of ['Éditeur', 'Hébergement', 'Données personnelles', 'Propriété intellectuelle']) {
+      expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+    }
+    expect(container).toHaveTextContent(/Brahim Nachate, particulier/);
+    expect(container).toHaveTextContent(/Vercel Inc\., 440 N Barranca Ave #4133, Covina, CA 91723/);
+    expect(container).toHaveTextContent(/supprimés automatiquement au bout de 12 mois/);
+    expect(container).toHaveTextContent(/au plus 24 heures/);
+    expect(screen.getByRole('link', { name: 'CNIL' })).toHaveAttribute('href', 'https://www.cnil.fr/fr/plaintes');
+    noContactDetails(container);
+  });
+
+  it('mentions Resend only when email notifications are switched on', async () => {
+    const { unmount } = render(await LegalNoticePage());
+    expect(screen.queryByText(/Resend/)).not.toBeInTheDocument();
+    unmount();
+    process.env.RESEND_API_KEY = 're_test';
+    render(await LegalNoticePage());
+    expect(screen.getByText(/via le service Resend/)).toBeInTheDocument();
+  });
+
+  it('is linked from every footer', () => {
+    render(<SiteFooter links={HERO} />);
+    expect(within(screen.getByRole('navigation', { name: 'Liens du pied de page' })).getByRole('link', { name: 'Mentions légales' })).toHaveAttribute(
+      'href',
+      '/mentions-legales',
+    );
   });
 });
 

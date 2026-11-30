@@ -25,6 +25,8 @@ const PAGES: Page[] = [
   { path: "/competences", priority: 0.7, shows: ["tags", "skillDomains", "experiences", "projects"] },
   // Fixed texts and the form only
   { path: "/contact", priority: 0.6, shows: [] },
+  // Fixed text written in the code
+  { path: "/mentions-legales", priority: 0.2, shows: [] },
 ];
 
 const latest = (dates: (Date | null)[]): Date | null =>

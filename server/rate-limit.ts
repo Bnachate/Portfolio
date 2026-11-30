@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, count, eq, gte, lt } from 'drizzle-orm';
+import { and, count, eq, gte, lt, or } from 'drizzle-orm';
 import { db } from './db';
 import { onlyRow } from './db/rows';
 import { rateLimitHits } from './db/schema';
@@ -16,6 +16,9 @@ export function getClientIp(request: Request): string {
     'unknown'
   );
 }
+
+/** Hits older than this are deleted, whatever their key. */
+export const HIT_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 // IPs are personal data: only a salted hash is stored
 function hashIp(ip: string): string {
@@ -40,8 +43,11 @@ export async function rateLimit(request: Request, action: string, { limit, windo
     hits = onlyRow(rows, 'rate limit count').value;
     if (hits < limit) {
       await db.insert(rateLimitHits).values({ key });
-      // Housekeeping: drop this client's expired hits
-      await db.delete(rateLimitHits).where(and(eq(rateLimitHits.key, key), lt(rateLimitHits.createdAt, since)));
+      // Housekeeping: drop this client's expired hits, and anyone's older than a day
+      // (the longest window is an hour; /mentions-legales promises they are gone within 24 hours)
+      await db
+        .delete(rateLimitHits)
+        .where(or(and(eq(rateLimitHits.key, key), lt(rateLimitHits.createdAt, since)), lt(rateLimitHits.createdAt, new Date(Date.now() - HIT_RETENTION_MS))));
     }
   } catch (error) {
     console.error('Rate limit check failed, letting the request through:', error);

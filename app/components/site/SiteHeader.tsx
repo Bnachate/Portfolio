@@ -12,7 +12,7 @@ export type { PageKey };
  * the other pages. The current page is marked with aria-current. Below the `lg` breakpoint the
  * navigation folds behind a "Menu" button (see `SiteNav`).
  */
-export function SiteHeader({ current, tone = "light" }: { current: PageKey; tone?: "dark" | "light" }): JSX.Element {
+export function SiteHeader({ current, tone = "light" }: { current?: PageKey; tone?: "dark" | "light" }): JSX.Element {
   const dark = tone === "dark";
   return (
     <header className={dark ? "" : gutter}>
