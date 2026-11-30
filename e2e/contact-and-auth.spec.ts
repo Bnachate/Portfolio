@@ -58,18 +58,37 @@ test.describe('Authentication', () => {
       await expect(page).toHaveURL('/admin');
     });
 
-    test('logout ends the session and the panel becomes read-only again (A5)', async ({ page }) => {
-      // The public site has no session controls: the footer leads to the admin panel
-      await page.goto('/');
-      await page.getByRole('navigation', { name: 'Liens du pied de page' }).getByRole('link', { name: 'Admin' }).click();
-      await expect(page).toHaveURL('/admin');
+  });
 
-      await page.getByRole('button', { name: 'Déconnexion' }).click();
-      await expect(page).toHaveURL('/');
+  // Its own session: logging out revokes it on the server, which would end the shared one of the other specs
+  test('logout ends the session, even for a copy of its cookie (A5, A6)', async ({ page, browser }) => {
+    await page.goto('/auth/login');
+    await page.getByLabel('E-mail').fill(E2E_ADMIN.email);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(E2E_ADMIN.password);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).toHaveURL('/admin');
+    const copied = await page.context().storageState();
 
-      await page.goto('/admin');
-      await expect(page.getByText(/Mode lecture seule/)).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Connexion' })).toBeVisible();
-    });
+    // The public site has no session controls: the footer leads to the admin panel
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Liens du pied de page' }).getByRole('link', { name: 'Admin' }).click();
+    await expect(page).toHaveURL('/admin');
+
+    await page.getByRole('button', { name: 'Déconnexion' }).click();
+    await expect(page).toHaveURL('/');
+
+    await page.goto('/admin');
+    await expect(page.getByText(/Mode lecture seule/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Connexion' })).toBeVisible();
+
+    // A cookie copied before the logout (another browser, a stolen copy) is refused too
+    const other = await browser.newContext({ storageState: copied });
+    const otherPage = await other.newPage();
+    await otherPage.goto('/admin');
+    await expect(otherPage.getByText(/Mode lecture seule/)).toBeVisible();
+    // ...and the login page still opens for it, instead of bouncing to the read-only panel
+    await otherPage.goto('/auth/login');
+    await expect(otherPage.getByRole('heading', { level: 1, name: 'Connexion' })).toBeVisible();
+    await other.close();
   });
 });

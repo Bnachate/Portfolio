@@ -13,10 +13,13 @@ Levels: API (Vitest + route handlers), Unit, UI (Testing Library, `tests/ui/`), 
 | V4 | "CV en PDF" (header) and "Télécharger le CV en PDF" open the full-stack CV PDF (served without CSP) | UI, E2E | `tests/ui/public-site.test.tsx`, `e2e/public-site.spec.ts` | ✅ |
 | V5 | /projets lists projects (or "Les projets arrivent bientôt."), each as a full-width picture over two columns: type and scope, title, intro, technologies and links on the left; the "Label : text" points of the description as rows on the right (a line without a short label keeps its whole text; no points, no column) (`tests/text-blocks.test.ts`); each opens its case study /projets/[id], whose empty optional fields (type, scope, role, context, achievements, results) are left out, never replaced by placeholder text; unknown or invalid ids answer 404. While `CASE_STUDIES_ENABLED` is false: no "Lire l'étude de cas" button, every /projets/[id] redirects to the home page and the sitemap lists no case study (E2E covers this mode only; UI tests cover both) | UI, E2E | `tests/ui/public-site.test.tsx` (Projects page, Case study page), `e2e/public-site.spec.ts`, `e2e/admin-content.spec.ts` (P1) | ✅ |
 | V6 | No email or phone number is visible on any public page | API, UI, E2E | `tests/api.test.ts`, `tests/ui/public-site.test.tsx` (SiteFooter, Home, Contact page), `e2e/public-site.spec.ts` | ✅ |
-| V7 | The footer of every page leads to the contact form ("Écrire à Brahim") and to the admin | UI, E2E | `tests/ui/public-site.test.tsx` (SiteFooter), `e2e/public-site.spec.ts`, `e2e/read-only-admin.spec.ts` | ✅ |
+| V7 | The footer of every page leads to the contact form ("Écrire à Brahim"), the legal notice and the admin | UI, E2E | `tests/ui/public-site.test.tsx` (SiteFooter), `e2e/public-site.spec.ts`, `e2e/read-only-admin.spec.ts` | ✅ |
 | V8 | Link previews, robots.txt, sitemap.xml (every page, and every project once case studies are enabled), canonical URLs and `lang="fr"` are served | E2E | `e2e/public-site.spec.ts` | ✅ |
 | V9 | Sitemap lastmod is the real last change of what each page shows (home: everything; /projets: projects and tags; /experience: experiences and tags; /competences: tags, domains, experiences and projects; a case study: the project and its tags); no date for /contact or a page without stored content, never the request time; a change of tags alone moves the experience or project date; a database failure still lists every page, without dates | API, UI | `tests/sitemap-dates.test.ts`, `tests/ui/public-site.test.tsx` (sitemap) | ✅ |
 | V9 | /competences groups the used tags by the domains of the database, in their display order (unused tags and empty domains hidden, no domain or unknown domain → "Autres" last); every skill has the same style for now (no legend); languages listed | UI, E2E | `tests/ui/public-site.test.tsx` (Skills page, page data helpers), `e2e/public-site.spec.ts` | ✅ |
+
+| V12 | /mentions-legales names the publisher (no address or phone), the hosts (Vercel with its address, Neon), the data collected and how long it is kept (messages 12 months, IP fingerprint 24 hours), the cookieless audience measurement, the only cookie (admin session), the visitor's rights and the CNIL; Resend is mentioned only when notifications are on; linked from the footer, the contact page and the sitemap | UI, E2E | `tests/ui/public-site.test.tsx` (Legal notice page, Contact page, sitemap), `e2e/accessibility.spec.ts` | ✅ |
+| V13 | Public pages read their data from the Next.js data cache (one per deployment, 1-hour safety net): every successful admin write to public content (experiences, projects, tags, domains, companies, hero, orders) expires it immediately; reads, refused writes, visitor requests and contact messages do not | API, E2E | `tests/public-cache.test.ts`, `e2e/admin-content.spec.ts` (P1, P8 and every edit checked on the public site) | ✅ |
 
 ## Visitor - contact form
 
@@ -28,6 +31,7 @@ Levels: API (Vitest + route handlers), Unit, UI (Testing Library, `tests/ui/`), 
 | C4 | More than 5 messages per hour from one visitor are refused with a clear message, input kept | API, UI | `tests/api.test.ts`, `tests/ui/contact-form.test.tsx` | ✅ |
 | C5 | Bots filling the hidden honeypot are silently dropped; the field is hidden from people | API, UI | `tests/api.test.ts`, `tests/ui/contact-form.test.tsx` | ✅ |
 | C6 | The admin gets an email notification (Resend), failures never break the form | Unit | `tests/notifications.test.ts` | ✅ |
+| C7 | Messages older than 12 months are deleted whenever messages are listed or a new one arrives; newer ones are kept | API | `tests/retention.test.ts` | ✅ |
 
 ## Read-only admin (visitor)
 
@@ -46,13 +50,14 @@ Levels: API (Vitest + route handlers), Unit, UI (Testing Library, `tests/ui/`), 
 | A1 | Valid credentials log in and land on /admin | API, UI, E2E | `tests/api.test.ts`, `tests/ui/login-page.test.tsx`, `e2e/auth.setup.ts` | ✅ |
 | A2 | Wrong credentials show "Email ou mot de passe incorrect" | UI, E2E | `tests/ui/login-page.test.tsx`, `e2e/contact-and-auth.spec.ts` | ✅ |
 | A3 | 6th attempt in 15 min is blocked with a clear message | API, UI | `tests/api.test.ts`, `tests/ui/login-page.test.tsx` | ✅ |
-| A4 | A logged-in admin opening /auth/login is sent to /admin | Unit, E2E | `tests/proxy.test.ts`, `e2e/contact-and-auth.spec.ts` | ✅ |
-| A5 | Logout (from the admin header) clears the session and returns to the site; the panel is read-only again | API, UI, E2E | `tests/api-crud.test.ts`, `tests/ui/admin-dashboard.test.tsx`, `e2e/contact-and-auth.spec.ts` | ✅ |
+| A4 | A logged-in admin opening /auth/login is sent to /admin (checked by the page against the database: a revoked session still reaches the form) | E2E | `e2e/contact-and-auth.spec.ts` (A4, A5) | ✅ |
+| A5 | Logout (from the admin header) deletes the session on the server and clears the cookie, then returns to the site; the panel is read-only again, a copy of the cookie is refused too, and the admin's other sessions stay open | API, UI, E2E | `tests/sessions.test.ts`, `tests/api-crud.test.ts`, `tests/ui/admin-dashboard.test.tsx`, `e2e/contact-and-auth.spec.ts` | ✅ |
 | A6 | Tampered, expired, foreign or unsigned session tokens are rejected | Unit | `tests/session.test.ts` | ✅ |
 | A7 | A deleted user loses access even with a valid token | API | `tests/api-crud.test.ts` | ✅ |
 | A8 | An expired session during admin use redirects to the login page (not on a failed login) | Unit | `tests/api-client.test.ts` | ✅ |
 | A9 | Cross-site and `Origin: null` writes are refused | API | `tests/api.test.ts` | ✅ |
 | A10 | The password can be shown and hidden on the login page | UI | `tests/ui/login-page.test.tsx` | ✅ |
+| A11 | Sessions are stored server side (hashed id only): a password reset (`admin:create`) ends them all; an expired session row or a token without session id (issued before sessions were stored) is refused | API | `tests/sessions.test.ts` | ✅ |
 
 ## Admin - experiences
 
@@ -73,6 +78,7 @@ Levels: API (Vitest + route handlers), Unit, UI (Testing Library, `tests/ui/`), 
 | P2 | `javascript:` or invalid URLs are refused; the error is shown in the form; empty links and case study fields saved as null | API, UI | `tests/api-crud.test.ts`, `tests/validation.test.ts`, `tests/redesign-api.test.ts`, `tests/ui/experiences-projects-tabs.test.tsx` | ✅ |
 | P3 | GitHub link and "Voir … sur le site" (public case study) open from the table | UI, E2E | `tests/ui/experiences-projects-tabs.test.tsx`, `e2e/admin-content.spec.ts` | ✅ |
 | P4 | Move a project up / down; new projects go after the highest position, even with gaps | API, UI | `tests/redesign-api.test.ts`, `tests/ui/experiences-projects-tabs.test.tsx` | ✅ |
+| P8 | A form opened before another save (other tab, reorder) cannot overwrite it: projects, experiences, companies and the hero send back the version they were opened with, the server answers 409 with a clear message and saves nothing, the list reloads; requests without a version are not checked, a malformed one is a 400 | API, UI, E2E | `tests/concurrency.test.ts`, `tests/ui/experiences-projects-tabs.test.tsx`, `tests/ui/hero-and-messages-tabs.test.tsx`, `tests/ui/companies-tab.test.tsx`, `e2e/admin-content.spec.ts` (P8) | ✅ |
 
 ## Admin - companies (employers)
 
@@ -139,7 +145,7 @@ Levels: API (Vitest + route handlers), Unit, UI (Testing Library, `tests/ui/`), 
 
 | ID | Use case | Level | Test | Status |
 |---|---|---|---|---|
-| X1 | Every public page (desktop and phone), a case study (when enabled), the 404 page and the contact form error have no WCAG A/AA violation: text contrast, names, structure | E2E | `e2e/accessibility.spec.ts` | ✅ |
+| X1 | Every public page (desktop and phone, legal notice included), a case study (when enabled), the 404 page and the contact form error have no WCAG A/AA violation: text contrast, names, structure | E2E | `e2e/accessibility.spec.ts` | ✅ |
 | X2 | Login page, including its error state; the password toggle is named and exposes its state (`aria-pressed`) | UI, E2E | `tests/ui/login-page.test.tsx`, `e2e/accessibility.spec.ts` | ✅ |
 | X3 | Read-only admin: every tab | E2E | `e2e/accessibility.spec.ts` | ✅ |
 | X4 | Admin: every tab, experience / project dialogs, tags menu with selected tags, open message, deletion modals, tag renaming; icon buttons named after their target ("Modifier …", "Monter …") | UI, E2E | `tests/ui/hero-and-messages-tabs.test.tsx`, `tests/ui/experiences-projects-tabs.test.tsx`, `e2e/accessibility.spec.ts` | ✅ |
@@ -151,7 +157,7 @@ Levels: API (Vitest + route handlers), Unit, UI (Testing Library, `tests/ui/`), 
 
 | ID | Use case | Level | Test | Status |
 |---|---|---|---|---|
-| S1 | Contact and login rate limits: per action, per client, window expiry, fail-open, hashed IPs | Unit | `tests/rate-limit.test.ts` | ✅ |
+| S1 | Contact and login rate limits: per action, per client, window expiry, fail-open, hashed IPs; anyone's hits older than 24 hours are deleted | Unit, API | `tests/rate-limit.test.ts`, `tests/retention.test.ts` | ✅ |
 | S2 | Security headers and CSP on pages, no CSP on the CV PDF, no `X-Powered-By` | E2E | `e2e/public-site.spec.ts` | ✅ |
 | S3 | Production deploys apply migrations, previews never do | ⏭️ | Verified by the Vercel build logs (`Database migrations applied`); needs the Vercel environment | ⏭️ |
 | S4 | Connection to a real Postgres (`DATABASE_URL`) and the PGlite refusal on Vercel | ⏭️ | Needs a Postgres server; every query path runs on PGlite in tests and on Neon in production | ⏭️ |

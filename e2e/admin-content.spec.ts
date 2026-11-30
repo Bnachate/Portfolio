@@ -152,6 +152,42 @@ test.describe('Admin - projects', () => {
     await page.goto('/projets');
     await expect(page.getByRole('heading', { name: 'Projet E2E' })).toHaveCount(0);
   });
+
+  test('a form left open in another tab cannot overwrite a newer save (P8)', async ({ page, context }) => {
+    const created = await page.request.post('/api/projects', {
+      data: { title: 'Projet concurrent', description: 'Version 1', projectImageUrl: 'https://example.com/c.png' },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = (await created.json()).data;
+
+    // Tab A opens the form first
+    await openTab(page, 'Projets');
+    await page.getByRole('button', { name: 'Modifier Projet concurrent' }).click();
+    const staleDialog = page.getByRole('dialog');
+    await expect(staleDialog.getByLabel('Description')).toHaveValue('Version 1');
+
+    // Tab B saves a new description
+    const other = await context.newPage();
+    await openTab(other, 'Projets');
+    await other.getByRole('button', { name: 'Modifier Projet concurrent' }).click();
+    await other.getByRole('dialog').getByLabel('Description').fill('Version 2');
+    await other.getByRole('dialog').getByRole('button', { name: 'Mettre à jour' }).click();
+    await expect(other.getByRole('dialog')).toBeHidden();
+
+    // The public page shows it at once (the cache was expired by the save)
+    await other.goto('/projets');
+    await expect(other.getByRole('article').filter({ hasText: 'Projet concurrent' })).toContainText('Version 2');
+
+    // Tab A, still showing version 1, changes another field: refused, version 2 is kept
+    await staleDialog.getByLabel('URL de démo').fill('https://example.com/demo');
+    await staleDialog.getByRole('button', { name: 'Mettre à jour' }).click();
+    await expect(staleDialog.getByRole('alert')).toContainText('Ce projet a été modifié entre-temps');
+    await other.reload();
+    await expect(other.getByRole('article').filter({ hasText: 'Projet concurrent' })).toContainText('Version 2');
+
+    await other.close();
+    expect((await page.request.delete(`/api/projects/${id}`)).status()).toBe(200);
+  });
 });
 
 test.describe('Admin - skill domains', () => {
