@@ -19,7 +19,9 @@ import { findEmployer, listEmployers, listExperiences, type EmployerDTO } from '
 import { listTags } from '@/server/services/tags';
 import { listSkillDomains } from '@/server/services/skill-domains';
 import { getContentDates, getEmployerDates, getProjectDates } from '@/server/services/sitemap';
-import type { Experience, Project, SkillDomain, TagWithDomain } from '@/app/types/api';
+import type { SkillDomain, TagWithDomain } from '@/app/types/api';
+import type { ExperienceDTO } from '@/server/services/experiences';
+import type { ProjectDTO } from '@/server/services/projects';
 
 // Pages are server components reading the database through these services
 vi.mock('@/server/services/hero', () => ({ getPublicHero: vi.fn() }));
@@ -79,7 +81,7 @@ const TAGS: TagWithDomain[] = [
   { id: 5, name: 'Unused', domainId: 3 },
 ];
 
-const EXPERIENCES: Experience[] = [
+const EXPERIENCES: ExperienceDTO[] = [
   {
     id: 10,
     job: 'Développeur Full-Stack',
@@ -91,6 +93,7 @@ const EXPERIENCES: Experience[] = [
     endDate: null,
     position: 0,
     tags: [{ id: 1, name: 'Vue.js' }, { id: 3, name: 'Node.js' }],
+    updatedAt: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 11,
@@ -103,6 +106,7 @@ const EXPERIENCES: Experience[] = [
     endDate: '2023-01-01',
     position: 1,
     tags: [{ id: 2, name: 'React' }, { id: 3, name: 'Node.js' }],
+    updatedAt: '2026-01-01T00:00:00.000Z',
   },
 ];
 
@@ -132,7 +136,7 @@ const EMPLOYERS: EmployerDTO[] = [
 ];
 
 const emptyCaseStudy = { kind: null, scope: null, role: null, context: null, achievements: null, results: null };
-const PROJECT: Project = {
+const PROJECT: ProjectDTO = {
   id: 7,
   title: 'Portfolio Next.js',
   description: 'Ce site',
@@ -142,6 +146,7 @@ const PROJECT: Project = {
   position: 0,
   ...emptyCaseStudy,
   tags: [{ id: 4, name: 'Cobol' }],
+  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 beforeEach(() => {

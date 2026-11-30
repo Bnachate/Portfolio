@@ -39,6 +39,8 @@ export interface Project {
   achievements: string | null; // one achievement per line
   results: string | null;
   tags: Tag[];
+  /** Version of the row (ISO date), sent back when saving the edit form */
+  updatedAt: string;
 }
 
 export interface Experience {
@@ -52,6 +54,8 @@ export interface Experience {
   endDate: string | null; // YYYY-MM-DD, null = current position
   position: number;
   tags: Tag[];
+  /** Version of the row (ISO date), sent back when saving the edit form */
+  updatedAt: string;
 }
 
 /** Employer edited in the admin "Entreprises" tab (created by typing its name on a position). */
@@ -63,6 +67,8 @@ export interface Company {
   websiteUrl: string | null;
   context: string | null;
   experienceCount: number;
+  /** Version of the row (ISO date), sent back when saving the edit form */
+  updatedAt: string;
 }
 
 export type ContactStatus = 'new' | 'read' | 'done';
@@ -90,7 +96,9 @@ export interface Hero {
   email?: string; // Only returned to the admin
   availabilityEnabled: boolean;
   availabilityText: string;
+  /** Admin only: version (ISO date) sent back when saving, null while the hero was never saved */
+  updatedAt?: string | null;
 }
 
 /** Payload for create/update: tags are sent as ids. */
-export type WithTagIds<T extends { tags: Tag[] }> = Omit<T, 'id' | 'tags'> & { tags: number[] };
+export type WithTagIds<T extends { tags: Tag[] }> = Omit<T, 'id' | 'tags' | 'updatedAt'> & { tags: number[] };

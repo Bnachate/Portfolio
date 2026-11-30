@@ -18,7 +18,7 @@ import {
   createTag,
   type ExperiencePayload,
 } from "@/app/services/admin/experiences.service";
-import { getErrorMessage } from "@/app/config/api.config";
+import { getErrorMessage, isConflict } from "@/app/config/api.config";
 import { formatPeriod } from "@/app/components/experience/format";
 import type { Experience, Tag } from "@/app/types/api";
 import { useReadOnly } from "@/app/admin/ReadOnlyContext";
@@ -129,7 +129,7 @@ export function ExperienceTab(): JSX.Element {
     try {
       const payload = toPayload(formData);
       if (editingExperience) {
-        await updateExperience(editingExperience.id, payload);
+        await updateExperience(editingExperience.id, payload, editingExperience.updatedAt);
       } else {
         // Computed on submit (the list may still be loading when the form opens)
         await createExperience({ ...payload, position: nextPosition(experiences) });
@@ -138,6 +138,8 @@ export function ExperienceTab(): JSX.Element {
       resetForm();
     } catch (err) {
       setFormError(getErrorMessage(err, "Impossible d'enregistrer l'expérience"));
+      // Changed elsewhere: reload the list, so reopening the form starts from the latest version
+      if (isConflict(err)) await fetchExperiences().catch(() => undefined);
     } finally {
       setIsSaving(false);
     }

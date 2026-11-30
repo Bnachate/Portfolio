@@ -93,7 +93,10 @@ export const createProjectSchema = z.object({
   tags: tagIds.optional(),
 });
 
-export const updateProjectSchema = z.object(projectFields).partial();
+// `updatedAt` the edit form was opened with: a newer one in the database means a 409 (services/concurrency.ts)
+const expectedUpdatedAt = z.iso.datetime({ offset: true, error: 'Version invalide' });
+
+export const updateProjectSchema = z.object(projectFields).partial().extend({ expectedUpdatedAt: expectedUpdatedAt.optional() });
 
 /* ---------- Experiences ---------- */
 
@@ -118,7 +121,7 @@ export const createExperienceSchema = z
     path: ['endDate'],
   });
 
-export const updateExperienceSchema = z.object(experienceFields).partial();
+export const updateExperienceSchema = z.object(experienceFields).partial().extend({ expectedUpdatedAt: expectedUpdatedAt.optional() });
 
 /* ---------- Tags ---------- */
 
@@ -143,7 +146,8 @@ export const updateCompanySchema = z
     websiteUrl: optionalHttpUrl,
     context: optionalText(5000),
   })
-  .partial();
+  .partial()
+  .extend({ expectedUpdatedAt: expectedUpdatedAt.optional() });
 
 /* ---------- Skill domains ---------- */
 
@@ -180,3 +184,6 @@ export const heroSchema = z.object({
   availabilityEnabled: z.boolean({ error: 'Valeur attendue : vrai ou faux' }),
   availabilityText: shortText(120),
 });
+
+// Saving the hero: null = the form was opened before the hero was ever saved (defaults shown)
+export const saveHeroSchema = heroSchema.extend({ expectedUpdatedAt: expectedUpdatedAt.nullable().optional() });

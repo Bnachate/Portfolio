@@ -156,7 +156,8 @@ describe('hero', () => {
 
   it('saves the hero, and only the admin gets the email back', async () => {
     expect((await call(hero.PUT, 'PUT', '/api/hero', { body: data })).status).toBe(200);
-    expect((await call(hero.GET, 'GET', '/api/hero')).json.data).toEqual(data);
+    // The admin also gets the version used by the edit form
+    expect((await call(hero.GET, 'GET', '/api/hero')).json.data).toEqual({ ...data, updatedAt: expect.any(String) });
 
     await actAs('visitor');
     const publicHero = (await call(hero.GET, 'GET', '/api/hero')).json.data;

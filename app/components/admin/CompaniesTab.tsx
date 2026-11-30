@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Textarea } from "../common/textarea";
 import { AdminPanel, DeleteButton, DeleteConfirmDialog, EditButton, ViewLink } from "./common/AdminUi";
 import { deleteCompany, getCompanies, updateCompany } from "@/app/services/admin/companies.service";
-import { getErrorMessage } from "@/app/config/api.config";
+import { getErrorMessage, isConflict } from "@/app/config/api.config";
 import type { Company } from "@/app/types/api";
 import { useReadOnly } from "@/app/admin/ReadOnlyContext";
 import type { JSX } from "react";
@@ -73,7 +73,7 @@ export function CompaniesTab(): JSX.Element {
         sector: form.sector.trim() || null,
         websiteUrl: form.websiteUrl.trim() || null,
         context: form.context.trim() || null,
-      });
+      }, editing.updatedAt);
       setCompanies((current: Company[]) =>
         current
           .map((company: Company) => (company.id === saved.id ? { ...company, ...saved } : company))
@@ -82,6 +82,8 @@ export function CompaniesTab(): JSX.Element {
       setEditing(null);
     } catch (err) {
       setFormError(getErrorMessage(err, "Impossible d'enregistrer l'entreprise"));
+      // Changed elsewhere: reload the list, so reopening the form starts from the latest version
+      if (isConflict(err)) await getCompanies().then(setCompanies).catch(() => undefined);
     } finally {
       setIsSaving(false);
     }

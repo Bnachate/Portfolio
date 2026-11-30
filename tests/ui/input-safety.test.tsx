@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ContactForm } from '@/app/components/contact/ContactForm';
-import LoginPage from '@/app/auth/login/page';
+import { LoginForm as LoginPage } from '@/app/auth/login/LoginForm';
 import { HeroTab } from '@/app/components/admin/HeroTab';
 import { ProjectsTab } from '@/app/components/admin/ProjectsTab';
 import { ExperienceTab } from '@/app/components/admin/ExperienceTab';
@@ -22,8 +22,8 @@ import { createProject, getProjects } from '@/app/services/admin/projects.servic
 import { createExperience, getExperiences, getTags } from '@/app/services/admin/experiences.service';
 import * as tagsService from '@/app/services/admin/tags.service';
 import { getPublicHero } from '@/server/services/hero';
-import { findProject, listProjects } from '@/server/services/projects';
-import { findEmployer, listEmployers, listExperiences, type EmployerDTO } from '@/server/services/experiences';
+import { findProject, listProjects, type ProjectDTO } from '@/server/services/projects';
+import { findEmployer, listEmployers, listExperiences, type EmployerDTO, type ExperienceDTO } from '@/server/services/experiences';
 import { listTags } from '@/server/services/tags';
 import { listSkillDomains } from '@/server/services/skill-domains';
 import { getSkillDomains } from '@/app/services/admin/skill-domains.service';
@@ -226,7 +226,7 @@ describe('injection payloads are displayed as plain text, never run', () => {
   });
 
   it('public pages render hostile content as text', async () => {
-    const experience: Experience = {
+    const experience: ExperienceDTO = {
       id: 1,
       job: XSS,
       company: XSS,
@@ -237,8 +237,9 @@ describe('injection payloads are displayed as plain text, never run', () => {
       endDate: null,
       position: 0,
       tags: [{ id: 1, name: XSS }],
+      updatedAt: '2026-01-01T00:00:00.000Z',
     };
-    const project: Project = {
+    const project: ProjectDTO = {
       id: 1,
       title: XSS,
       description: XSS,
@@ -253,6 +254,7 @@ describe('injection payloads are displayed as plain text, never run', () => {
       achievements: XSS,
       results: XSS,
       tags: [{ id: 1, name: XSS }],
+      updatedAt: '2026-01-01T00:00:00.000Z',
     };
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- visitors never get the email
     const { email, ...publicHero } = { ...HERO, title: XSS, subtitle: XSS, description: XSS, availabilityText: XSS };

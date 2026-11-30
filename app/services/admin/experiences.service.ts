@@ -10,8 +10,9 @@ export const getExperiences = (): Promise<Experience[]> => unwrap<Experience[]>(
 export const createExperience = (payload: ExperiencePayload): Promise<Experience> =>
   unwrap<Experience>(apiClient.post('/experiences', payload));
 
-export const updateExperience = (id: number, payload: Partial<ExperiencePayload>): Promise<Experience> =>
-  unwrap<Experience>(apiClient.patch(`/experiences/${id}`, payload));
+/** `expectedUpdatedAt`: version the form was opened with; the server answers 409 if the position changed since. */
+export const updateExperience = (id: number, payload: Partial<ExperiencePayload>, expectedUpdatedAt?: string): Promise<Experience> =>
+  unwrap<Experience>(apiClient.patch(`/experiences/${id}`, { ...payload, expectedUpdatedAt }));
 
 export const deleteExperience = (id: number): Promise<AxiosResponse<unknown>> => apiClient.delete(`/experiences/${id}`);
 

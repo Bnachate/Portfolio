@@ -32,6 +32,7 @@ const HERO: Hero = {
   email: 'private@example.com',
   availabilityEnabled: true,
   availabilityText: 'Ouvert aux opportunités, Île-de-France',
+  updatedAt: '2026-03-04T10:00:00.000Z',
 };
 
 const withMode = (readOnly: boolean, ui: React.ReactNode) => <ReadOnlyProvider value={readOnly}>{ui}</ReadOnlyProvider>;
@@ -52,7 +53,7 @@ describe('HeroTab (admin)', () => {
     expect(within(screen.getByRole('complementary', { name: 'Aperçu' })).getByText('Lead Developer')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(hero.saveHero).toHaveBeenCalledWith({ ...HERO, title: 'Lead Developer' });
+    expect(hero.saveHero).toHaveBeenCalledWith({ ...HERO, title: 'Lead Developer' }, HERO.updatedAt);
     expect(await screen.findByRole('status')).toHaveTextContent('Enregistré : les modifications sont en ligne.');
   });
 
@@ -71,7 +72,7 @@ describe('HeroTab (admin)', () => {
     expect(within(preview).queryByText(HERO.availabilityText)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(hero.saveHero).toHaveBeenCalledWith({ ...HERO, availabilityEnabled: false });
+    expect(hero.saveHero).toHaveBeenCalledWith({ ...HERO, availabilityEnabled: false }, HERO.updatedAt);
   });
 
   it('refuses a blank required field without calling the API', async () => {

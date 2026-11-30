@@ -18,7 +18,7 @@ import {
   type ProjectPayload,
 } from "@/app/services/admin/projects.service";
 import { createTag, getTags } from "@/app/services/admin/experiences.service";
-import { getErrorMessage } from "@/app/config/api.config";
+import { getErrorMessage, isConflict } from "@/app/config/api.config";
 import { CASE_STUDIES_ENABLED } from "@/app/config/content";
 import { ProjectDialog, type ProjectFormData } from "./projects-tab/modal/ProjectDialog";
 import type { Project, Tag } from "@/app/types/api";
@@ -150,7 +150,7 @@ export function ProjectsTab(): JSX.Element {
     try {
       const payload = toPayload(formData);
       if (editingProject) {
-        await updateProject(editingProject.id, payload);
+        await updateProject(editingProject.id, payload, editingProject.updatedAt);
       } else {
         // Computed on submit (the list may still be loading when the form opens)
         await createProject({ ...payload, position: nextPosition(projects) });
@@ -159,6 +159,8 @@ export function ProjectsTab(): JSX.Element {
       resetForm();
     } catch (err) {
       setFormError(getErrorMessage(err, "Impossible d'enregistrer le projet"));
+      // Changed elsewhere: reload the list, so reopening the form starts from the latest version
+      if (isConflict(err)) await fetchProjects().catch(() => undefined);
     } finally {
       setIsSaving(false);
     }
