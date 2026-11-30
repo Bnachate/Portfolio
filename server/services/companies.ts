@@ -14,6 +14,8 @@ export type CompanyDTO = {
   slug: string;
   sector: string | null;
   websiteUrl: string | null;
+  /** Square logo, null = initials */
+  logoUrl: string | null;
   context: string | null;
   /** Version of the row (ISO date): sent back by the edit form as `expectedUpdatedAt` */
   updatedAt: string;
@@ -28,6 +30,7 @@ const companyColumns = {
   slug: companies.slug,
   sector: companies.sector,
   websiteUrl: companies.websiteUrl,
+  logoUrl: companies.logoUrl,
   context: companies.context,
   updatedAt: companies.updatedAt,
 };

@@ -2,7 +2,7 @@ import apiClient, { unwrap } from '@/app/config/api.config';
 import type { Company } from '@/app/types/api';
 import type { AxiosResponse } from 'axios';
 
-export type CompanyPayload = Partial<Pick<Company, 'name' | 'sector' | 'websiteUrl' | 'context'>>;
+export type CompanyPayload = Partial<Pick<Company, 'name' | 'sector' | 'websiteUrl' | 'logoUrl' | 'context'>>;
 
 /** Every company with its number of positions, sorted by name. */
 export const getCompanies = (): Promise<Company[]> => unwrap<Company[]>(apiClient.get('/companies'));

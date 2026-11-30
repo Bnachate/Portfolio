@@ -11,6 +11,7 @@ import { toBulletPoints, toTextBlocks, type TextBlock } from "@/app/components/s
 import { TextBlocks } from "@/app/components/experience/TextBlocks";
 import { ImageWithFallback } from "@/app/components/common/ImageWithFallback";
 import type { ProjectDTO } from "@/server/services/projects";
+import { GitHubIcon } from "@/app/components/common/BrandIcons";
 import type { JSX } from "react";
 import type { TagDTO } from "@/server/services/tags";
 
@@ -103,7 +104,8 @@ export default async function ProjectPage({ params }: Props): Promise<JSX.Elemen
                 <dt className="text-[15px] text-slate">Liens</dt>
                 <dd className="flex flex-wrap gap-x-5 text-lg font-semibold">
                   {project.githubUrl && (
-                    <TextLink variant="underline" href={project.githubUrl} newTab>
+                    <TextLink variant="underline" href={project.githubUrl} newTab className="inline-flex items-center gap-2">
+                      <GitHubIcon />
                       Code source
                     </TextLink>
                   )}

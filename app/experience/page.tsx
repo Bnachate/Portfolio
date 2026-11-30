@@ -9,6 +9,7 @@ import { TextLink } from "@/app/components/common/AppLink";
 import { StatusBadge } from "@/app/components/common/StatusBadge";
 import { TruncatedTag } from "@/app/components/common/TruncatedTag";
 import { formatDuration, formatPeriod } from "@/app/components/experience/format";
+import { CompanyLogo } from "@/app/components/common/CompanyLogo";
 import type { JSX } from "react";
 import type { EmployerDTO, ExperienceDTO } from "@/server/services/experiences";
 
@@ -41,6 +42,7 @@ export default async function ExperiencePage(): Promise<JSX.Element> {
                   <li key={employer.id} className="flex min-w-0 flex-[1_1_320px]">
                     <TileLink href={`/experience/${employer.slug}`} className="group flex min-h-[300px] w-full flex-col justify-between gap-8 p-8">
                       <span className="flex flex-col gap-3.5">
+                        <CompanyLogo name={employer.name} logoUrl={employer.logoUrl} className="mb-2" />
                         {/* One line, always the same height: every company name starts at the same level */}
                         <span className="flex min-h-7 items-center gap-2">
                           {employer.sector && <TruncatedTag name={employer.sector} />}

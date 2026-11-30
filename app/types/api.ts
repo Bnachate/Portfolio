@@ -49,6 +49,7 @@ export interface Experience {
   company: string; // name of the employer, typed freely in the admin
   companyId: number;
   companySlug: string; // URL segment of /experience/[slug]
+  companyLogoUrl: string | null; // logo of the employer, null = initials
   description: string;
   startDate: string; // YYYY-MM-DD
   endDate: string | null; // YYYY-MM-DD, null = current position
@@ -65,6 +66,7 @@ export interface Company {
   slug: string;
   sector: string | null;
   websiteUrl: string | null;
+  logoUrl: string | null; // square logo, null = initials
   context: string | null;
   experienceCount: number;
   /** Version of the row (ISO date), sent back when saving the edit form */

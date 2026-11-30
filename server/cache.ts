@@ -16,12 +16,15 @@ import { listSkillDomains } from './services/skill-domains';
  */
 export const PUBLIC_CONTENT_TAG = 'public-content';
 
-// One cache per deployment: a new version of the code never reads data shaped by the previous one
-const DEPLOYMENT = process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? 'local';
+// One cache per build (next.config.ts): a new version of the code, or a data migration it ships,
+// never shows what an earlier build cached (the cache files outlive a restart and a rebuild)
+const BUILD = process.env.BUILD_STAMP ?? 'local';
 
 function cached<A extends unknown[], R>(name: string, read: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
+  // In development, migrations and scripts change the data behind the server's back: always read the database
+  if (process.env.NODE_ENV === 'development') return read;
   // Safety net: changes made outside the admin (content:sync, migrations) show up within the hour
-  return unstable_cache(read, [name, DEPLOYMENT], { tags: [PUBLIC_CONTENT_TAG], revalidate: 3600 });
+  return unstable_cache(read, [name, BUILD], { tags: [PUBLIC_CONTENT_TAG], revalidate: 3600 });
 }
 
 export const getCachedPublicHero = cached('public-hero', getPublicHero);

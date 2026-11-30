@@ -231,7 +231,7 @@ describe('injection payloads are displayed as plain text, never run', () => {
       job: XSS,
       company: XSS,
       companyId: 1,
-      companySlug: 'xss',
+      companySlug: 'xss', companyLogoUrl: null,
       description: XSS,
       startDate: '2024-01-01',
       endDate: null,
@@ -262,7 +262,7 @@ describe('injection payloads are displayed as plain text, never run', () => {
     vi.mocked(listExperiences).mockResolvedValue([experience]);
     // Context with a hostile paragraph and a hostile bullet
     const employer: EmployerDTO = {
-      id: 1, name: XSS, slug: 'xss', sector: XSS, websiteUrl: 'https://example.com/', context: `${XSS}\n- ${XSS}`,
+      id: 1, name: XSS, slug: 'xss', sector: XSS, websiteUrl: 'https://example.com/', logoUrl: null, context: `${XSS}\n- ${XSS}`,
       startDate: '2024-01-01', endDate: null, experiences: [experience],
     };
     vi.mocked(listEmployers).mockResolvedValue([employer]);

@@ -89,7 +89,7 @@ const EXPERIENCES: ExperienceDTO[] = [
     job: 'Développeur Full-Stack',
     company: 'Weborama',
     companyId: 1,
-    companySlug: 'weborama',
+    companySlug: 'weborama', companyLogoUrl: null,
     description: '• Conception des API\n• Revues de code',
     startDate: '2026-01-01',
     endDate: null,
@@ -102,7 +102,7 @@ const EXPERIENCES: ExperienceDTO[] = [
     job: 'Développeur React',
     company: 'Ipocamp',
     companyId: 2,
-    companySlug: 'ipocamp',
+    companySlug: 'ipocamp', companyLogoUrl: null,
     description: 'Applications React',
     startDate: '2021-04-01',
     endDate: '2023-01-01',
@@ -118,7 +118,7 @@ const EMPLOYERS: EmployerDTO[] = [
     name: 'Weborama',
     slug: 'weborama',
     sector: 'AdTech · Data marketing',
-    websiteUrl: 'https://www.weborama.com/',
+    websiteUrl: 'https://www.weborama.com/', logoUrl: null,
     context: "Weborama est une entreprise d’AdTech.\n\nRéférent Front-End au sein d’une équipe incluant :\n- un Scrum Master\n- 2 développeurs Front-End",
     startDate: '2026-01-01',
     endDate: null,
@@ -129,7 +129,7 @@ const EMPLOYERS: EmployerDTO[] = [
     name: 'Ipocamp',
     slug: 'ipocamp',
     sector: null,
-    websiteUrl: null,
+    websiteUrl: null, logoUrl: null,
     context: null,
     startDate: '2021-04-01',
     endDate: '2023-01-01',
@@ -409,6 +409,28 @@ describe('Experience page', () => {
     vi.mocked(listEmployers).mockResolvedValue([]);
     render(await ExperiencePage());
     expect(screen.getByText('Le parcours arrive bientôt.')).toBeInTheDocument();
+  });
+});
+
+describe('Company logos on the public pages', () => {
+  it('shows each employer logo, or its initials, on the cards, its page and the home page', async () => {
+    vi.mocked(listEmployers).mockResolvedValue(EMPLOYERS.map((e) => ({ ...e, logoUrl: e.slug === 'weborama' ? '/logos/weborama.png' : null })));
+    const { unmount } = render(await ExperiencePage());
+    const cards = within(screen.getByRole('region', { name: 'Entreprises' })).getAllByRole('link');
+    expect(within(cards[0]!).getByTestId('company-logo').querySelector('img')).toHaveAttribute('src', '/logos/weborama.png');
+    expect(within(cards[1]!).getByTestId('company-logo')).toHaveTextContent('I');
+    // The card is still named by the company, not by an image
+    expect(within(cards[0]!).getByRole('heading', { level: 2, name: 'Weborama' })).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(findEmployer).mockResolvedValue({ ...EMPLOYERS[0]!, logoUrl: '/logos/weborama.png' });
+    const employer = render(await EmployerPage({ params: Promise.resolve({ slug: 'weborama' }) }));
+    expect(screen.getByTestId('company-logo').querySelector('img')).toHaveAttribute('src', '/logos/weborama.png');
+    employer.unmount();
+
+    vi.mocked(listExperiences).mockResolvedValue(EXPERIENCES.map((e) => ({ ...e, companyLogoUrl: e.company === 'Weborama' ? '/logos/weborama.png' : null })));
+    render(await Home());
+    expect(screen.getByTestId('company-logo').querySelector('img')).toHaveAttribute('src', '/logos/weborama.png');
   });
 });
 

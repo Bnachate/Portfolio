@@ -18,6 +18,8 @@ export type ExperienceDTO = {
   companyId: number;
   /** URL segment of the employer page, /experience/[slug] */
   companySlug: string;
+  /** Logo of the employer, null = initials */
+  companyLogoUrl: string | null;
   description: string;
   startDate: string;
   endDate: string | null;
@@ -37,7 +39,7 @@ async function findExperiences(tx: Executor, where?: { id?: number; companyId?: 
     // `company` is the deprecated copy of the name: the companies table is the source
     columns: { createdAt: false, company: false },
     with: {
-      companyRef: { columns: { name: true, slug: true } },
+      companyRef: { columns: { name: true, slug: true, logoUrl: true } },
       experienceTags: { with: { tag: { columns: { id: true, name: true } } } },
     },
   });
@@ -47,6 +49,7 @@ async function findExperiences(tx: Executor, where?: { id?: number; companyId?: 
     updatedAt: updatedAt.toISOString(),
     company: companyRef.name,
     companySlug: companyRef.slug,
+    companyLogoUrl: companyRef.logoUrl,
     tags: links.map((link: { tag: TagDTO }) => link.tag),
   }));
 }
@@ -128,6 +131,7 @@ export type EmployerDTO = {
   slug: string;
   sector: string | null;
   websiteUrl: string | null;
+  logoUrl: string | null;
   context: string | null;
   /** First day at the company */
   startDate: string;
@@ -145,8 +149,8 @@ function toEmployers(rows: (typeof companies.$inferSelect)[], positions: Experie
     if (!company) continue;
     let employer = employers.get(company.id);
     if (!employer) {
-      const { id, name, slug, sector, websiteUrl, context } = company;
-      employer = { id, name, slug, sector, websiteUrl, context, startDate: experience.startDate, endDate: experience.endDate, experiences: [] };
+      const { id, name, slug, sector, websiteUrl, logoUrl, context } = company;
+      employer = { id, name, slug, sector, websiteUrl, logoUrl, context, startDate: experience.startDate, endDate: experience.endDate, experiences: [] };
       employers.set(company.id, employer);
     }
     employer.experiences.push(experience);
