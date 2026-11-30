@@ -138,7 +138,21 @@ test.describe('Public site (visitor)', () => {
 
   test('an unknown employer page answers 404 (V3)', async ({ page }) => {
     expect((await page.goto('/experience/inconnue'))?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
     expect((await page.goto('/experience/..%2Fadmin'))?.status()).toBe(404);
+  });
+
+  test('an unknown address shows the French 404 page, with the site header and a way back (V14)', async ({ page }) => {
+    expect((await page.goto('/page-inconnue'))?.status()).toBe(404);
+    await expect(page).toHaveTitle('Page introuvable | Brahim Nachate');
+    await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
+    await expect(page.getByText('This page could not be found')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Liens du pied de page' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Pages du site' }).getByRole('link', { name: 'Les projets' }).click();
+    await expect(page).toHaveURL('/projets');
+    await page.goto('/page-inconnue');
+    await page.getByRole('link', { name: "Retour à l'accueil" }).click();
+    await expect(page).toHaveURL('/');
   });
 
   // Case studies are switched off (CASE_STUDIES_ENABLED = false in app/config/content.ts).

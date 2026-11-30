@@ -13,6 +13,7 @@ import EmployerPage from '@/app/experience/[slug]/page';
 import SkillsPage from '@/app/competences/page';
 import ContactPage from '@/app/contact/page';
 import LegalNoticePage from '@/app/mentions-legales/page';
+import NotFound from '@/app/not-found';
 import sitemap from '@/app/sitemap';
 import { getPublicHero } from '@/server/services/hero';
 import { findProject, listProjects } from '@/server/services/projects';
@@ -478,6 +479,28 @@ describe('Contact page', () => {
     render(await ContactPage());
     expect(screen.getByText(/supprimé au bout de 12 mois/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'mentions légales' })).toHaveAttribute('href', '/mentions-legales');
+  });
+});
+
+describe('404 page', () => {
+  it('says the page does not exist, in French, and leads back to the site', async () => {
+    const { container } = render(await NotFound());
+    expect(screen.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeInTheDocument();
+    expect(screen.getByText('Erreur 404')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: "Retour à l'accueil" })).toHaveAttribute('href', '/');
+    const suggestions = within(screen.getByRole('navigation', { name: 'Pages du site' })).getAllByRole('link');
+    expect(suggestions.map((link) => link.getAttribute('href'))).toEqual(['/projets', '/experience', '/competences', '/contact']);
+    expect(screen.getByRole('navigation', { name: 'Liens du pied de page' })).toBeInTheDocument();
+    // No page of the menu is marked as the current one
+    expect(container.querySelector('[aria-current="page"]')).toBeNull();
+    noContactDetails(container);
+  });
+
+  it('still renders, without the footer links, when the database is down', async () => {
+    vi.mocked(getPublicHero).mockRejectedValueOnce(new Error('database down'));
+    render(await NotFound());
+    expect(screen.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Liens du pied de page' })).not.toBeInTheDocument();
   });
 });
 
