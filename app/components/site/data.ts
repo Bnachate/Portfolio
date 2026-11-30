@@ -1,4 +1,4 @@
-import { OTHER_DOMAIN_LABEL } from "@/app/config/tag-domains";
+import { OTHER_DOMAIN_LABEL, compareSkills } from "@/app/config/tag-domains";
 import type { Experience, Project, SkillDomain, TagWithDomain } from "@/app/types/api";
 import type { Tag } from "@/app/types/api";
 
@@ -61,7 +61,7 @@ export type SkillGroup = { title: string; skills: Skill[] };
 
 /**
  * Skills grouped by domain (in the domains' display order, then "Autres") for the "Compétences" page.
- * Only tags used somewhere are shown, alphabetically: `current` = used in an ongoing position,
+ * Only tags used somewhere are shown, most important first (`compareSkills`): `current` = used in an ongoing position,
  * otherwise used in a previous position or a project.
  */
 export function buildSkillGroups(domains: SkillDomain[], tags: TagWithDomain[], experiences: Experience[], projects: Project[]): SkillGroup[] {
@@ -77,7 +77,7 @@ export function buildSkillGroups(domains: SkillDomain[], tags: TagWithDomain[], 
       title,
       skills: tags
         .filter((tag: TagWithDomain) => usedIds.has(tag.id) && groupOf(tag) === id)
-        .sort((a: TagWithDomain, b: TagWithDomain) => a.name.localeCompare(b.name, "fr"))
+        .sort((a: TagWithDomain, b: TagWithDomain) => compareSkills(a.name, b.name))
         .map((tag: TagWithDomain) => ({ name: tag.name, current: currentIds.has(tag.id) })),
     }))
     .filter((group: SkillGroup) => group.skills.length > 0);
