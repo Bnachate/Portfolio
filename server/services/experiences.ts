@@ -8,6 +8,7 @@ import type { createExperienceSchema, updateExperienceSchema } from '../validati
 import { assertTagsExist, type TagDTO } from './tags';
 import { findOrCreateCompany } from './companies';
 import { reorder } from './ordering';
+import { assertUnchanged } from './concurrency';
 
 export type ExperienceDTO = {
   id: number;
@@ -22,6 +23,8 @@ export type ExperienceDTO = {
   endDate: string | null;
   position: number;
   tags: TagDTO[];
+  /** Version of the row (ISO date): sent back by the edit form as `expectedUpdatedAt` */
+  updatedAt: string;
 };
 
 type CreateInput = z.infer<typeof createExperienceSchema>;
@@ -32,15 +35,16 @@ async function findExperiences(tx: Executor, where?: { id?: number; companyId?: 
     where: where?.id ? eq(experiences.id, where.id) : where?.companyId ? eq(experiences.companyId, where.companyId) : undefined,
     orderBy: [asc(experiences.position), desc(experiences.startDate)],
     // `company` is the deprecated copy of the name: the companies table is the source
-    columns: { createdAt: false, updatedAt: false, company: false },
+    columns: { createdAt: false, company: false },
     with: {
       companyRef: { columns: { name: true, slug: true } },
       experienceTags: { with: { tag: { columns: { id: true, name: true } } } },
     },
   });
 
-  return rows.map(({ experienceTags: links, companyRef, ...experience }: (typeof rows)[number]) => ({
+  return rows.map(({ experienceTags: links, companyRef, updatedAt, ...experience }: (typeof rows)[number]) => ({
     ...experience,
+    updatedAt: updatedAt.toISOString(),
     company: companyRef.name,
     companySlug: companyRef.slug,
     tags: links.map((link: { tag: TagDTO }) => link.tag),
@@ -89,9 +93,12 @@ export async function createExperience({ tags = [], company, ...fields }: Create
   });
 }
 
-export async function updateExperience(id: number, { tags, company, ...fields }: UpdateInput): Promise<ExperienceDTO> {
+export async function updateExperience(id: number, { tags, company, expectedUpdatedAt, ...fields }: UpdateInput): Promise<ExperienceDTO> {
   return db.transaction(async (tx: Transaction) => {
+    // Locks the row until the end of the transaction, so two saves cannot both pass the check
+    const [row] = await tx.select({ updatedAt: experiences.updatedAt }).from(experiences).where(eq(experiences.id, id)).for('update');
     const current = await getExperience(tx, id);
+    assertUnchanged(row?.updatedAt ?? null, expectedUpdatedAt, 'Cette expérience a été modifiée');
 
     const startDate = fields.startDate ?? current.startDate;
     const endDate = fields.endDate !== undefined ? fields.endDate : current.endDate;

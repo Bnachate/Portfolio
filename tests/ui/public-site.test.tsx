@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SiteHeader } from '@/app/components/site/SiteHeader';
@@ -12,6 +12,7 @@ import ExperiencePage from '@/app/experience/page';
 import EmployerPage from '@/app/experience/[slug]/page';
 import SkillsPage from '@/app/competences/page';
 import ContactPage from '@/app/contact/page';
+import LegalNoticePage from '@/app/mentions-legales/page';
 import sitemap from '@/app/sitemap';
 import { getPublicHero } from '@/server/services/hero';
 import { findProject, listProjects } from '@/server/services/projects';
@@ -19,7 +20,9 @@ import { findEmployer, listEmployers, listExperiences, type EmployerDTO } from '
 import { listTags } from '@/server/services/tags';
 import { listSkillDomains } from '@/server/services/skill-domains';
 import { getContentDates, getEmployerDates, getProjectDates } from '@/server/services/sitemap';
-import type { Experience, Project, SkillDomain, TagWithDomain } from '@/app/types/api';
+import type { SkillDomain, TagWithDomain } from '@/app/types/api';
+import type { ExperienceDTO } from '@/server/services/experiences';
+import type { ProjectDTO } from '@/server/services/projects';
 
 // Pages are server components reading the database through these services
 vi.mock('@/server/services/hero', () => ({ getPublicHero: vi.fn() }));
@@ -79,7 +82,7 @@ const TAGS: TagWithDomain[] = [
   { id: 5, name: 'Unused', domainId: 3 },
 ];
 
-const EXPERIENCES: Experience[] = [
+const EXPERIENCES: ExperienceDTO[] = [
   {
     id: 10,
     job: 'Développeur Full-Stack',
@@ -91,6 +94,7 @@ const EXPERIENCES: Experience[] = [
     endDate: null,
     position: 0,
     tags: [{ id: 1, name: 'Vue.js' }, { id: 3, name: 'Node.js' }],
+    updatedAt: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 11,
@@ -103,6 +107,7 @@ const EXPERIENCES: Experience[] = [
     endDate: '2023-01-01',
     position: 1,
     tags: [{ id: 2, name: 'React' }, { id: 3, name: 'Node.js' }],
+    updatedAt: '2026-01-01T00:00:00.000Z',
   },
 ];
 
@@ -132,7 +137,7 @@ const EMPLOYERS: EmployerDTO[] = [
 ];
 
 const emptyCaseStudy = { kind: null, scope: null, role: null, context: null, achievements: null, results: null };
-const PROJECT: Project = {
+const PROJECT: ProjectDTO = {
   id: 7,
   title: 'Portfolio Next.js',
   description: 'Ce site',
@@ -142,6 +147,7 @@ const PROJECT: Project = {
   position: 0,
   ...emptyCaseStudy,
   tags: [{ id: 4, name: 'Cobol' }],
+  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 beforeEach(() => {
@@ -353,7 +359,7 @@ describe('sitemap', () => {
     const urls = async () => (await sitemap()).map((entry) => new URL(entry.url).pathname);
     expect(await urls()).toContain('/projets/7');
     flags.caseStudies = false;
-    expect(await urls()).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/experience/weborama']);
+    expect(await urls()).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/mentions-legales', '/experience/weborama']);
   });
 
   it('dates each page with the latest change of what it shows', async () => {
@@ -376,7 +382,7 @@ describe('sitemap', () => {
     vi.mocked(getProjectDates).mockRejectedValueOnce(new Error('down'));
     vi.mocked(getEmployerDates).mockRejectedValueOnce(new Error('down'));
     const entries = await sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(['/', '/projets', '/experience', '/competences', '/contact']);
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/mentions-legales']);
     expect(entries.every((e) => e.lastModified === undefined)).toBe(true);
   });
 });
@@ -466,6 +472,49 @@ describe('Contact page', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Restons en contact' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'LinkedIn' })[0]).toHaveAttribute('href', HERO.linkedinUrl);
     noContactDetails(container);
+  });
+
+  it('says how long messages are kept and links to the legal notice', async () => {
+    render(await ContactPage());
+    expect(screen.getByText(/supprimé au bout de 12 mois/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'mentions légales' })).toHaveAttribute('href', '/mentions-legales');
+  });
+});
+
+describe('Legal notice page', () => {
+  afterEach(() => {
+    delete process.env.RESEND_API_KEY;
+  });
+
+  it('names the publisher and the hosts, states the retention periods, and shows no contact details', async () => {
+    const { container } = render(await LegalNoticePage());
+    expect(screen.getByRole('heading', { level: 1, name: 'Mentions légales' })).toBeInTheDocument();
+    for (const title of ['Éditeur', 'Hébergement', 'Données personnelles', 'Propriété intellectuelle']) {
+      expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+    }
+    expect(container).toHaveTextContent(/Brahim Nachate, particulier/);
+    expect(container).toHaveTextContent(/Vercel Inc\., 440 N Barranca Ave #4133, Covina, CA 91723/);
+    expect(container).toHaveTextContent(/supprimés automatiquement au bout de 12 mois/);
+    expect(container).toHaveTextContent(/au plus 24 heures/);
+    expect(screen.getByRole('link', { name: 'CNIL' })).toHaveAttribute('href', 'https://www.cnil.fr/fr/plaintes');
+    noContactDetails(container);
+  });
+
+  it('mentions Resend only when email notifications are switched on', async () => {
+    const { unmount } = render(await LegalNoticePage());
+    expect(screen.queryByText(/Resend/)).not.toBeInTheDocument();
+    unmount();
+    process.env.RESEND_API_KEY = 're_test';
+    render(await LegalNoticePage());
+    expect(screen.getByText(/via le service Resend/)).toBeInTheDocument();
+  });
+
+  it('is linked from every footer', () => {
+    render(<SiteFooter links={HERO} />);
+    expect(within(screen.getByRole('navigation', { name: 'Liens du pied de page' })).getByRole('link', { name: 'Mentions légales' })).toHaveAttribute(
+      'href',
+      '/mentions-legales',
+    );
   });
 });
 

@@ -77,7 +77,8 @@ export function HeroTab(): JSX.Element {
     setIsSaving(true);
     setError("");
     try {
-      const saved = await saveHero(formData);
+      // The version is the one last loaded or saved, not the form's copy
+      const saved = await saveHero(formData, savedData?.updatedAt);
       setSavedData(saved);
       setFormData(saved);
       setIsSaved(true);

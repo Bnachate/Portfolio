@@ -1,8 +1,9 @@
 import { eq, getTableColumns } from 'drizzle-orm';
+import { assertUnchanged } from './concurrency';
 import type { z } from 'zod';
-import { db } from '../db';
+import { db, type Transaction } from '../db';
 import { hero } from '../db/schema';
-import type { heroSchema } from '../validation';
+import type { heroSchema, saveHeroSchema } from '../validation';
 
 export type HeroDTO = z.infer<typeof heroSchema>;
 
@@ -42,10 +43,23 @@ export async function getPublicHero(): Promise<PublicHero> {
   return publicHero;
 }
 
-export async function saveHero(data: HeroDTO): Promise<HeroDTO> {
-  await db
-    .insert(hero)
-    .values({ id: 1, ...data })
-    .onConflictDoUpdate({ target: hero.id, set: data });
-  return getHero();
+/** The hero as the admin edits it: with its version, null while it was never saved (defaults shown). */
+export type EditableHero = HeroDTO & { updatedAt: string | null };
+
+export async function getEditableHero(): Promise<EditableHero> {
+  const [row] = await db.select({ ...heroColumns, updatedAt: hero.updatedAt }).from(hero).where(eq(hero.id, 1)).limit(1);
+  return row ? { ...row, updatedAt: row.updatedAt.toISOString() } : { ...DEFAULT_HERO, updatedAt: null };
+}
+
+export async function saveHero({ expectedUpdatedAt, ...data }: z.infer<typeof saveHeroSchema>): Promise<EditableHero> {
+  await db.transaction(async (tx: Transaction) => {
+    // Locks the row until the end of the transaction, so two saves cannot both pass the check
+    const [current] = await tx.select({ updatedAt: hero.updatedAt }).from(hero).where(eq(hero.id, 1)).for('update');
+    assertUnchanged(current?.updatedAt ?? null, expectedUpdatedAt, "La section d'accueil a été modifiée");
+    await tx
+      .insert(hero)
+      .values({ id: 1, ...data })
+      .onConflictDoUpdate({ target: hero.id, set: { ...data, updatedAt: new Date() } });
+  });
+  return getEditableHero();
 }

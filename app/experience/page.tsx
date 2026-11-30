@@ -1,6 +1,5 @@
+import { getCachedPublicHero, listCachedEmployers } from "@/server/cache";
 import type { Metadata } from "next";
-import { getPublicHero } from "@/server/services/hero";
-import { listEmployers } from "@/server/services/experiences";
 import { CV_URL, EDUCATION, type EducationItem } from "@/app/config/content";
 import { SiteHeader } from "@/app/components/site/SiteHeader";
 import { SiteFooter } from "@/app/components/site/SiteFooter";
@@ -22,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ExperiencePage(): Promise<JSX.Element> {
-  const [hero, employers] = await Promise.all([getPublicHero(), listEmployers()]);
+  const [hero, employers] = await Promise.all([getCachedPublicHero(), listCachedEmployers()]);
 
   return (
     <div className="min-h-screen">

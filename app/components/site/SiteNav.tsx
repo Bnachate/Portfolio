@@ -30,7 +30,8 @@ const NAV_ID = "site-navigation";
  * behind a "Menu" disclosure button (aria-expanded / aria-controls) and open as a vertical list
  * under the header. Escape, a click outside or choosing a link closes it.
  */
-export function SiteNav({ current, dark, cvUrl }: { current: PageKey; dark: boolean; cvUrl: string }): JSX.Element {
+// `current` is undefined on pages outside the menu (legal notice): no link is marked
+export function SiteNav({ current, dark, cvUrl }: { current?: PageKey; dark: boolean; cvUrl: string }): JSX.Element {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);

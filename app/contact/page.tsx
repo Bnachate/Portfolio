@@ -1,5 +1,5 @@
+import { getCachedPublicHero } from "@/server/cache";
 import type { Metadata } from "next";
-import { getPublicHero } from "@/server/services/hero";
 import { SiteHeader } from "@/app/components/site/SiteHeader";
 import { SiteFooter } from "@/app/components/site/SiteFooter";
 import { PageTitle, Section } from "@/app/components/site/ui";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ContactPage(): Promise<JSX.Element> {
-  const hero = await getPublicHero();
+  const hero = await getCachedPublicHero();
 
   return (
     <div className="min-h-screen">

@@ -22,3 +22,13 @@ vi.mock('next/server', async (importOriginal) => {
   const actual = await importOriginal<typeof import('next/server')>();
   return { ...actual, after: (task: () => unknown) => void Promise.resolve().then(task) };
 });
+
+/**
+ * The data cache needs a Next.js server. In tests, cached readers call the services directly,
+ * and expiring the cache is a spy: tests check that admin writes call it.
+ */
+vi.mock('next/cache', () => ({
+  unstable_cache: <A extends unknown[], R>(read: (...args: A) => Promise<R>) => read,
+  revalidateTag: vi.fn(),
+  revalidatePath: vi.fn(),
+}));

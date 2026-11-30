@@ -17,7 +17,7 @@ Full-stack Next.js app: the public site, the admin panel and the API (`app/api/*
 
 - **Next.js 16** (App Router): public pages rendered on the server, API in route handlers
 - **PostgreSQL** with **Drizzle ORM** (`server/db/schema.ts`)
-- **Auth**: single admin, session JWT in an `HttpOnly` cookie (`jose` + `bcryptjs`)
+- **Auth**: single admin, session JWT in an `HttpOnly` cookie naming a session row in the database (`jose` + `bcryptjs`): logging out revokes it
 - **Validation**: `zod` (`server/validation.ts`)
 - **Tailwind CSS 4**, Radix UI primitives, `lucide-react` icons
 
@@ -26,7 +26,6 @@ app/            pages, components, API route handlers (app/api), SEO files (robo
 server/         server-only code: db, auth, services, validation, rate limiting, notifications
 drizzle/        generated SQL migrations
 scripts/        db:migrate, db:seed, content:sync, admin:create, vercel-migrate
-proxy.ts        redirects /auth/login to /admin when already logged in
 ```
 
 ## Security
@@ -80,7 +79,9 @@ npm run dev
 | `tests/session.test.ts` | Session tokens: tampered, expired, wrong secret, unsigned (`alg: none`) |
 | `tests/rate-limit.test.ts` | Client IP detection, hashed storage, per-action counters, window expiry, fail-open behaviour |
 | `tests/notifications.test.ts` | Resend email (mocked): recipient, reply-to, no header injection, plain text only, failures never break the form |
-| `tests/proxy.test.ts` | Login page redirect for logged-in admins |
+| `tests/sessions.test.ts` | Server-side sessions: logout revokes the token (copies included), other sessions kept, password reset ends them all |
+| `tests/concurrency.test.ts` | A stale edit form gets a 409 instead of overwriting a newer save |
+| `tests/public-cache.test.ts`, `tests/retention.test.ts` | Admin writes expire the public cache; contact messages kept 12 months, rate-limit hits 24 hours |
 | `tests/validation.test.ts`, `tests/format.test.ts` | Input rules and experience period/duration formatting |
 | `tests/api-client.test.ts` | Axios client: redirect to login on an expired session, error messages |
 | `tests/injection.test.ts`, `tests/structured-data.test.ts` | Injection payloads (HTML, script, SQL, dangerous and off-site links, control characters, hostile bodies) refused or stored as plain text; JSON-LD escaping |

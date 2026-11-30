@@ -52,3 +52,9 @@ export const LANGUAGES: Language[] = [
  * to the home page. Set to true to bring everything back.
  */
 export const CASE_STUDIES_ENABLED = false;
+
+/**
+ * How long contact messages are kept before being deleted (server/services/contacts.ts),
+ * as stated on the contact page and on /mentions-legales.
+ */
+export const CONTACT_RETENTION_MONTHS = 12;

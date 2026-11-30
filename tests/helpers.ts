@@ -1,6 +1,7 @@
 import { runMigrations } from '@/server/db';
 import { upsertAdmin } from '@/server/services/users';
-import { createSessionToken, SESSION_COOKIE } from '@/server/auth/session';
+import { SESSION_COOKIE } from '@/server/auth/session';
+import { createSession } from '@/server/services/sessions';
 
 export const BASE = 'http://localhost:3000';
 export const ADMIN = { email: 'admin@example.com', name: 'Admin', password: 'a-very-long-test-password' };
@@ -26,7 +27,7 @@ export async function actAs(role: 'visitor' | 'admin') {
   const { verifyCredentials } = await import('@/server/services/users');
   const user = await verifyCredentials(ADMIN.email, ADMIN.password);
   if (!user) throw new Error('Test admin missing');
-  jar.__testCookies = { [SESSION_COOKIE]: await createSessionToken({ userId: user.id, email: user.email }) };
+  jar.__testCookies = { [SESSION_COOKIE]: await createSession(user) };
 }
 
 type CallOptions = { body?: unknown; origin?: string | null; ip?: string; params?: Record<string, string> };

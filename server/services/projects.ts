@@ -7,6 +7,7 @@ import { HttpError } from '../http';
 import type { createProjectSchema, updateProjectSchema } from '../validation';
 import { assertTagsExist, type TagDTO } from './tags';
 import { reorder } from './ordering';
+import { assertUnchanged } from './concurrency';
 
 export type ProjectDTO = {
   id: number;
@@ -24,6 +25,8 @@ export type ProjectDTO = {
   achievements: string | null;
   results: string | null;
   tags: TagDTO[];
+  /** Version of the row (ISO date): sent back by the edit form as `expectedUpdatedAt` */
+  updatedAt: string;
 };
 
 type CreateInput = z.infer<typeof createProjectSchema>;
@@ -33,12 +36,13 @@ async function findProjects(tx: Executor, id?: number): Promise<ProjectDTO[]> {
   const rows = await tx.query.projects.findMany({
     where: id ? eq(projects.id, id) : undefined,
     orderBy: [asc(projects.position), asc(projects.id)],
-    columns: { createdAt: false, updatedAt: false },
+    columns: { createdAt: false },
     with: { projectTags: { with: { tag: { columns: { id: true, name: true } } } } },
   });
 
-  return rows.map(({ projectTags: links, ...project }: (typeof rows)[number]) => ({
+  return rows.map(({ projectTags: links, updatedAt, ...project }: (typeof rows)[number]) => ({
     ...project,
+    updatedAt: updatedAt.toISOString(),
     tags: links.map((link: { tag: TagDTO }) => link.tag).sort((a: TagDTO, b: TagDTO) => a.name.localeCompare(b.name)),
   }));
 }
@@ -76,9 +80,12 @@ export async function createProject({ tags = [], ...fields }: CreateInput): Prom
   });
 }
 
-export async function updateProject(id: number, { tags, ...fields }: UpdateInput): Promise<ProjectDTO> {
+export async function updateProject(id: number, { tags, expectedUpdatedAt, ...fields }: UpdateInput): Promise<ProjectDTO> {
   return db.transaction(async (tx: Transaction) => {
-    await getProject(tx, id);
+    // Locks the row until the end of the transaction, so two saves cannot both pass the check
+    const [current] = await tx.select({ updatedAt: projects.updatedAt }).from(projects).where(eq(projects.id, id)).for('update');
+    if (!current) throw new HttpError(404, 'Projet introuvable');
+    assertUnchanged(current.updatedAt, expectedUpdatedAt, 'Ce projet a été modifié');
     // Always touch the row, so a change of tags alone also moves updated_at (sitemap lastmod)
     if (Object.keys(fields).length > 0 || tags) {
       await tx.update(projects).set({ ...fields, updatedAt: new Date() }).where(eq(projects.id, id));

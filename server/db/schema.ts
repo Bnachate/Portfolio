@@ -28,6 +28,19 @@ export const users = pgTable('users', {
   ...timestamps,
 });
 
+// One row per logged-in browser. The session token names its row: logging out deletes it,
+// so a copied token stops working at once. Only a hash of the session id is stored.
+export const sessions = pgTable(
+  'sessions',
+  {
+    idHash: text('id_hash').primaryKey(),
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table: { userId: ExtraConfigColumn }) => [index('sessions_user_id_idx').on(table.userId)],
+);
+
 // Groups of skills on the "Compétences" page, in display order
 export const skillDomains = pgTable('skill_domains', {
   id: serial('id').primaryKey(),

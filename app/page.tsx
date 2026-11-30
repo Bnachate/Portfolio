@@ -1,8 +1,4 @@
-import { getPublicHero } from "@/server/services/hero";
-import { listProjects } from "@/server/services/projects";
-import { listExperiences } from "@/server/services/experiences";
-import { listTags } from "@/server/services/tags";
-import { listSkillDomains } from "@/server/services/skill-domains";
+import { getCachedPublicHero, listCachedProjects, listCachedExperiences, listCachedTags, listCachedSkillDomains } from "@/server/cache";
 import { personJsonLd } from "./config/structured-data";
 import { HERO_FACTS, PROFILE, TILE_TEXTS, type HeroFact } from "./config/content";
 import { SiteHeader } from "./components/site/SiteHeader";
@@ -19,11 +15,11 @@ import type { TagDTO } from "@/server/services/tags";
 // Entry tiles towards the dedicated pages
 type Tile = { href: string; title: string; meta: string; text: string };
 
-// Content is edited from the admin: always render with fresh data
+// Rendered per request from the data cache (server/cache.ts), expired by every admin write
 export const dynamic = "force-dynamic";
 
 export default async function Home(): Promise<JSX.Element> {
-  const [hero, projects, experiences, tags, domains] = await Promise.all([getPublicHero(), listProjects(), listExperiences(), listTags(), listSkillDomains()]);
+  const [hero, projects, experiences, tags, domains] = await Promise.all([getCachedPublicHero(), listCachedProjects(), listCachedExperiences(), listCachedTags(), listCachedSkillDomains()]);
   const latest = currentExperience(experiences);
   const domainCount = buildSkillGroups(domains, tags, experiences, projects).length;
 

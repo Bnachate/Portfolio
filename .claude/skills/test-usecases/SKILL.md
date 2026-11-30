@@ -22,7 +22,7 @@ Choose the cheapest level that proves the behaviour; add a higher level only for
 | Level | Tool | Use for |
 |---|---|---|
 | **API** | Vitest + `tests/helpers.ts` | Permissions (visitor 401 / admin), validation (400), not found (404), conflicts (409), rate limits, data privacy, business rules, cascades |
-| **Unit** | Vitest | Pure helpers (formatting, parsing), session tokens, proxy, notifications with mocked `fetch` |
+| **Unit** | Vitest | Pure helpers (formatting, parsing), session tokens, notifications with mocked `fetch` |
 | **UI** | Vitest + Testing Library (jsdom) | What a component renders from props, read-only mode hiding controls, client-side validation, loading / error / empty states, calls made to the services (mocked) |
 | **E2E** | Playwright | A few critical journeys across pages in a real browser: visitor browsing, contact form, login / logout, read-only admin, one admin CRUD flow per resource |
 

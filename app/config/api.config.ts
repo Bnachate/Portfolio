@@ -33,6 +33,11 @@ export function getErrorMessage(error: unknown, fallback: string = 'Une erreur e
   return fallback;
 }
 
+/** True when the server refused a save because the item changed since the form was opened (409). */
+export function isConflict(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 409;
+}
+
 /** Unwraps the `{ data }` envelope. */
 export async function unwrap<T>(request: Promise<{ data: { data: T } }>): Promise<T> {
   const response = await request;

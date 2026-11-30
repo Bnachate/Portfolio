@@ -19,7 +19,7 @@ export default defineConfig({
     // (pages, SEO image files and the Next layout are covered by the Playwright suite instead).
     coverage: {
       provider: 'v8',
-      include: ['server/**', 'app/api/**', 'proxy.ts', 'app/components/**', 'app/admin/**', 'app/auth/**', 'app/config/**'],
+      include: ['server/**', 'app/api/**', 'app/components/**', 'app/admin/**', 'app/auth/**', 'app/config/**'],
       reporter: ['text', 'html'],
     },
   },

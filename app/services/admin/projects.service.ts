@@ -9,8 +9,9 @@ export const getProjects = (): Promise<Project[]> => unwrap<Project[]>(apiClient
 export const createProject = (payload: ProjectPayload): Promise<Project> =>
   unwrap<Project>(apiClient.post('/projects', payload));
 
-export const updateProject = (id: number, payload: Partial<ProjectPayload>): Promise<Project> =>
-  unwrap<Project>(apiClient.patch(`/projects/${id}`, payload));
+/** `expectedUpdatedAt`: version the form was opened with; the server answers 409 if the project changed since. */
+export const updateProject = (id: number, payload: Partial<ProjectPayload>, expectedUpdatedAt?: string): Promise<Project> =>
+  unwrap<Project>(apiClient.patch(`/projects/${id}`, { ...payload, expectedUpdatedAt }));
 
 export const deleteProject = (id: number): Promise<AxiosResponse<unknown>> => apiClient.delete(`/projects/${id}`);
 

@@ -53,6 +53,7 @@ const EXPERIENCE: Experience = {
   endDate: null,
   position: 0,
   tags: [TAGS[1]!],
+  updatedAt: '2026-03-01T10:00:00.000Z',
 };
 const OLDER: Experience = {
   id: 9,
@@ -65,6 +66,7 @@ const OLDER: Experience = {
   endDate: '2022-12-01',
   position: 1,
   tags: [],
+  updatedAt: '2026-03-01T10:00:00.000Z',
 };
 const PROJECT: Project = {
   id: 20,
@@ -81,6 +83,7 @@ const PROJECT: Project = {
   achievements: null,
   results: null,
   tags: [],
+  updatedAt: '2026-03-02T10:00:00.000Z',
 };
 // Position 4: a gap left by deleted projects
 const SECOND_PROJECT: Project = { ...PROJECT, id: 21, title: 'API Next.js', githubUrl: null, position: 4 };
@@ -218,7 +221,8 @@ describe('ExperienceTab (admin)', () => {
     expect(update).toBeEnabled();
     await user.click(update);
 
-    expect(exp.updateExperience).toHaveBeenCalledWith(10, expect.objectContaining({ company: 'Weborama SA', tags: [2], position: 0 }));
+    // The version the form was opened with goes along, so a change made elsewhere is not overwritten
+    expect(exp.updateExperience).toHaveBeenCalledWith(10, expect.objectContaining({ company: 'Weborama SA', tags: [2], position: 0 }), EXPERIENCE.updatedAt);
   });
 
   it('blocks an end date before the start date in the form itself', async () => {
@@ -349,7 +353,29 @@ describe('ProjectsTab (admin)', () => {
     await user.type(within(dialog).getByLabelText("Ce que j'ai fait (une réalisation par ligne)"), 'API{Enter}Tests');
     await user.click(within(dialog).getByRole('button', { name: 'Mettre à jour' }));
 
-    expect(proj.updateProject).toHaveBeenCalledWith(20, expect.objectContaining({ kind: 'Projet personnel', achievements: 'API\nTests', results: null }));
+    expect(proj.updateProject).toHaveBeenCalledWith(20, expect.objectContaining({ kind: 'Projet personnel', achievements: 'API\nTests', results: null }), PROJECT.updatedAt);
+  });
+
+  it('a project changed elsewhere is not overwritten: the message shows and the list reloads', async () => {
+    const conflict = new AxiosError('Conflict', '409', undefined, undefined, {
+      status: 409,
+      data: { message: 'Ce projet a été modifié entre-temps (dans un autre onglet ?).' },
+    } as AxiosResponse);
+    proj.updateProject.mockRejectedValue(conflict);
+    const user = userEvent.setup();
+    render(withMode(false, <ProjectsTab />));
+    await screen.findByText('Portfolio');
+    expect(proj.getProjects).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Modifier Portfolio' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Type'), 'Projet personnel');
+    await user.click(within(dialog).getByRole('button', { name: 'Mettre à jour' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Ce projet a été modifié entre-temps');
+    // The latest version is fetched, so reopening the form starts from it
+    await waitFor(() => expect(proj.getProjects).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('shows the API error when a link is refused', async () => {

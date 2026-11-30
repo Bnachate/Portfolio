@@ -46,6 +46,9 @@ export function SiteFooter({ links, large = false }: { links: FooterLinks; large
             <TextLink variant="onInk" href={links.linkedinUrl} newTab>
               LinkedIn
             </TextLink>
+            <TextLink variant="onInk" href="/mentions-legales">
+              Mentions légales
+            </TextLink>
             <TextLink variant="onInk" href="/admin">
               Admin
             </TextLink>
