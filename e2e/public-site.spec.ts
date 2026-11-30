@@ -136,6 +136,21 @@ test.describe('Public site (visitor)', () => {
     await expect(tooltip).toBeHidden();
   });
 
+  test('employer logos load from the site, Octelio shows its initials; GitHub and LinkedIn links carry their icon (V15)', async ({ page }) => {
+    await page.goto('/experience');
+    const cards = page.getByRole('region', { name: 'Entreprises' }).getByRole('link');
+    const weborama = cards.filter({ hasText: 'Weborama' }).getByTestId('company-logo').locator('img');
+    await expect(weborama).toHaveAttribute('src', '/logos/weborama.png');
+    // Really loaded (not a broken image)
+    await expect.poll(() => weborama.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(cards.filter({ hasText: 'Octelio Conseil' }).getByTestId('company-logo')).toHaveText('OC');
+
+    await page.goto('/');
+    const profiles = page.getByRole('navigation', { name: 'Profils en ligne' });
+    await expect(profiles.getByRole('link', { name: 'GitHub' }).locator('svg')).toBeVisible();
+    await expect(profiles.getByRole('link', { name: 'LinkedIn' }).locator('svg')).toBeVisible();
+  });
+
   test('an unknown employer page answers 404 (V3)', async ({ page }) => {
     expect((await page.goto('/experience/inconnue'))?.status()).toBe(404);
     await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();

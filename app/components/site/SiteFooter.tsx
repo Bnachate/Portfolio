@@ -1,6 +1,7 @@
 import { SITE } from "@/app/config/site";
 import { TextLink } from "@/app/components/common/AppLink";
 import { ButtonLink } from "@/app/components/common/Button";
+import { GitHubIcon, LinkedInIcon } from "@/app/components/common/BrandIcons";
 import { Container, gutter } from "./ui";
 import type { JSX } from "react";
 
@@ -40,10 +41,12 @@ export function SiteFooter({ links, large = false }: { links: FooterLinks; large
             <TextLink variant="onInk" href="/contact">
               Contact
             </TextLink>
-            <TextLink variant="onInk" href={links.githubUrl} newTab>
+            <TextLink variant="onInk" href={links.githubUrl} newTab className="inline-flex items-center gap-1.5">
+              <GitHubIcon size={16} />
               GitHub
             </TextLink>
-            <TextLink variant="onInk" href={links.linkedinUrl} newTab>
+            <TextLink variant="onInk" href={links.linkedinUrl} newTab className="inline-flex items-center gap-1.5">
+              <LinkedInIcon size={16} />
               LinkedIn
             </TextLink>
             <TextLink variant="onInk" href="/mentions-legales">

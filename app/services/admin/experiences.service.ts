@@ -3,7 +3,7 @@ import type { Experience, WithTagIds } from '@/app/types/api';
 import type { AxiosResponse } from 'axios';
 
 // The company is sent by name: the server links it to its employer (or creates one)
-export type ExperiencePayload = Omit<WithTagIds<Experience>, 'companyId' | 'companySlug'>;
+export type ExperiencePayload = Omit<WithTagIds<Experience>, 'companyId' | 'companySlug' | 'companyLogoUrl'>;
 
 export const getExperiences = (): Promise<Experience[]> => unwrap<Experience[]>(apiClient.get('/experiences'));
 

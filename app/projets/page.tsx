@@ -8,7 +8,7 @@ import { ButtonLink } from "@/app/components/common/Button";
 import { TagList } from "@/app/components/common/Tag";
 import { ImageWithFallback } from "@/app/components/common/ImageWithFallback";
 import { toProjectDescription, type ProjectPoint } from "@/app/components/site/data";
-import { ExternalLink } from "lucide-react";
+import { GitHubIcon } from "@/app/components/common/BrandIcons";
 import type { JSX } from "react";
 import type { ProjectDTO } from "@/server/services/projects";
 import type { TagDTO } from "@/server/services/tags";
@@ -73,7 +73,7 @@ export default async function ProjectsPage(): Promise<JSX.Element> {
                           )}
                           {project.githubUrl && (
                             <ButtonLink href={project.githubUrl} newTab size="lg" variant={primary === "github" ? "primary" : "outline"}>
-                              <ExternalLink size={18} aria-hidden="true" />
+                              <GitHubIcon />
                               Code source sur GitHub
                             </ButtonLink>
                           )}

@@ -9,6 +9,8 @@ import { TextLink } from "./components/common/AppLink";
 import { Tag, TagList } from "./components/common/Tag";
 import { buildSkillGroups, currentExperience, experienceSummary, toBulletPoints } from "./components/site/data";
 import { formatPeriod } from "./components/experience/format";
+import { CompanyLogo } from "@/app/components/common/CompanyLogo";
+import { GitHubIcon, LinkedInIcon } from "@/app/components/common/BrandIcons";
 import type { JSX } from "react";
 import type { TagDTO } from "@/server/services/tags";
 
@@ -86,10 +88,12 @@ export default async function Home(): Promise<JSX.Element> {
                 ))}
               </dl>
               <nav aria-label="Profils en ligne" className="flex gap-5 font-display text-base">
-                <TextLink variant="onInk" href={hero.githubUrl} newTab>
+                <TextLink variant="onInk" href={hero.githubUrl} newTab className="inline-flex items-center gap-2">
+                  <GitHubIcon />
                   GitHub
                 </TextLink>
-                <TextLink variant="onInk" href={hero.linkedinUrl} newTab>
+                <TextLink variant="onInk" href={hero.linkedinUrl} newTab className="inline-flex items-center gap-2">
+                  <LinkedInIcon />
                   LinkedIn
                 </TextLink>
               </nav>
@@ -137,7 +141,8 @@ export default async function Home(): Promise<JSX.Element> {
           <Section className="pt-28">
             <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-8 rounded-2xl bg-mist p-[clamp(28px,4vw,48px)]">
               <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-4">
-                <span className="font-mono text-sm text-slate">
+                <span className="flex items-center gap-3 font-mono text-sm text-slate">
+                  <CompanyLogo name={latest.company} logoUrl={latest.companyLogoUrl} size="sm" />
                   {latest.company}, {formatPeriod(latest.startDate, latest.endDate)}
                 </span>
                 <h2 className="font-display text-[clamp(28px,3.4vw,38px)] font-bold leading-[1.1] tracking-[-0.02em]">{latest.job}</h2>

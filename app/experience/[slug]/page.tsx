@@ -11,6 +11,7 @@ import { TextBlocks } from "@/app/components/experience/TextBlocks";
 import { formatDuration, formatPeriod } from "@/app/components/experience/format";
 import type { EmployerDTO, ExperienceDTO } from "@/server/services/experiences";
 import type { TextBlock } from "@/app/components/site/data";
+import { CompanyLogo } from "@/app/components/common/CompanyLogo";
 import type { JSX } from "react";
 import type { TagDTO } from "@/server/services/tags";
 
@@ -59,7 +60,10 @@ export default async function EmployerPage({ params }: Props): Promise<JSX.Eleme
                 {employer.name}
               </span>
             </nav>
-            <h1 className="font-display text-[clamp(48px,7vw,80px)] font-bold leading-[0.98] tracking-[-0.035em]">{employer.name}</h1>
+            <div className="flex items-center gap-5">
+              <CompanyLogo name={employer.name} logoUrl={employer.logoUrl} size="lg" />
+              <h1 className="min-w-0 font-display text-[clamp(48px,7vw,80px)] font-bold leading-[0.98] tracking-[-0.035em]">{employer.name}</h1>
+            </div>
             {employer.sector && <p className="font-display text-[clamp(20px,2.4vw,26px)] font-medium text-mint">{employer.sector}</p>}
           </div>
         </Section>

@@ -16,14 +16,14 @@ vi.mock('@/app/services/admin/companies.service', () => ({
 const service = vi.mocked(companiesService);
 
 const COMPANIES: Company[] = [
-  { id: 1, name: 'Ipocamp', slug: 'ipocamp', sector: null, websiteUrl: null, context: null, experienceCount: 1, updatedAt: '2026-03-03T10:00:00.000Z' },
-  { id: 2, name: 'Vieille Boîte', slug: 'vieille-boite', sector: null, websiteUrl: null, context: null, experienceCount: 0, updatedAt: '2026-03-03T10:00:00.000Z' },
+  { id: 1, name: 'Ipocamp', slug: 'ipocamp', sector: null, websiteUrl: null, logoUrl: null, context: null, experienceCount: 1, updatedAt: '2026-03-03T10:00:00.000Z' },
+  { id: 2, name: 'Vieille Boîte', slug: 'vieille-boite', sector: null, websiteUrl: null, logoUrl: null, context: null, experienceCount: 0, updatedAt: '2026-03-03T10:00:00.000Z' },
   {
     id: 3,
     name: 'Weborama',
     slug: 'weborama',
     sector: 'AdTech · Data marketing',
-    websiteUrl: 'https://www.weborama.com/',
+    websiteUrl: 'https://www.weborama.com/', logoUrl: null,
     context: 'Weborama est une entreprise d’AdTech.',
     experienceCount: 2,
     updatedAt: '2026-03-03T10:00:00.000Z',
@@ -75,7 +75,7 @@ describe('CompaniesTab (admin)', () => {
     expect(service.updateCompany).toHaveBeenCalledWith(1, {
       name: 'Ipocamp',
       sector: 'Legal Tech',
-      websiteUrl: null,
+      websiteUrl: null, logoUrl: null,
       context: 'IPOCAMP est une start-up.\n\n- 15 000 dépôts',
     }, '2026-03-03T10:00:00.000Z');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

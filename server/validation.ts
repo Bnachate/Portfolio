@@ -26,6 +26,17 @@ const link = z
   .refine(noControlChars, 'Lien invalide (#ancre, /chemin ou URL http(s))')
   .regex(/^(#|\/(?![/\\])|https?:\/\/)/, 'Lien invalide (#ancre, /chemin ou URL http(s))');
 
+// An image of this site (/logos/x.png) or an http(s) URL; empty -> null. Never "//host" or "/\\host" (another site).
+const optionalImageUrl = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine(noControlChars, 'Image invalide (/chemin ou URL http(s))')
+  .regex(/^(\/(?![/\\])|https?:\/\/)/, 'Image invalide (/chemin ou URL http(s))')
+  .or(z.literal(''))
+  .nullish()
+  .transform((value: string | null | undefined) => value || null);
+
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date attendue au format AAAA-MM-JJ');
 
 const tagIds = z.array(z.number().int().positive()).max(50);
@@ -144,6 +155,7 @@ export const updateCompanySchema = z
     name: shortText(200),
     sector: optionalText(100),
     websiteUrl: optionalHttpUrl,
+    logoUrl: optionalImageUrl,
     context: optionalText(5000),
   })
   .partial()

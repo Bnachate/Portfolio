@@ -14,16 +14,18 @@ import { deleteCompany, getCompanies, updateCompany } from "@/app/services/admin
 import { getErrorMessage, isConflict } from "@/app/config/api.config";
 import type { Company } from "@/app/types/api";
 import { useReadOnly } from "@/app/admin/ReadOnlyContext";
+import { CompanyLogo } from "../common/CompanyLogo";
 import type { JSX } from "react";
 
 const CONTEXT_MAX_LENGTH = 5000;
 
-type FormData = { name: string; sector: string; websiteUrl: string; context: string };
+type FormData = { name: string; sector: string; websiteUrl: string; logoUrl: string; context: string };
 
 const toForm = (company: Company): FormData => ({
   name: company.name,
   sector: company.sector ?? "",
   websiteUrl: company.websiteUrl ?? "",
+  logoUrl: company.logoUrl ?? "",
   context: company.context ?? "",
 });
 
@@ -37,7 +39,7 @@ export function CompaniesTab(): JSX.Element {
   const readOnly = useReadOnly();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [editing, setEditing] = useState<Company | null>(null);
-  const [form, setForm] = useState<FormData>({ name: "", sector: "", websiteUrl: "", context: "" });
+  const [form, setForm] = useState<FormData>({ name: "", sector: "", websiteUrl: "", logoUrl: "", context: "" });
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
@@ -72,6 +74,7 @@ export function CompaniesTab(): JSX.Element {
         name: form.name.trim(),
         sector: form.sector.trim() || null,
         websiteUrl: form.websiteUrl.trim() || null,
+        logoUrl: form.logoUrl.trim() || null,
         context: form.context.trim() || null,
       }, editing.updatedAt);
       setCompanies((current: Company[]) =>
@@ -134,7 +137,12 @@ export function CompaniesTab(): JSX.Element {
           <TableBody>
             {companies.map((company: Company) => (
               <TableRow key={company.id}>
-                <TableCell className="font-bold">{company.name}</TableCell>
+                <TableCell className="font-bold">
+                  <span className="flex items-center gap-3">
+                    <CompanyLogo name={company.name} logoUrl={company.logoUrl} size="sm" />
+                    {company.name}
+                  </span>
+                </TableCell>
                 <TableCell className="text-slate">{company.sector ?? "Non renseigné"}</TableCell>
                 <TableCell className="max-w-md">
                   {company.context ? (
@@ -194,6 +202,16 @@ export function CompaniesTab(): JSX.Element {
                   <Input id="company-website" type="url" value={form.websiteUrl} onChange={update("websiteUrl")} placeholder="https://..." />
                 </Field>
               </div>
+              <Field
+                id="company-logo"
+                label="Logo"
+                hint="Une image carrée : URL http(s), ou chemin d'une image du site (/logos/weborama.png). Vide : les initiales."
+              >
+                <div className="flex items-center gap-4">
+                  <CompanyLogo name={form.name || editing?.name || ""} logoUrl={form.logoUrl.trim() || null} />
+                  <Input id="company-logo" value={form.logoUrl} onChange={update("logoUrl")} maxLength={2000} placeholder="/logos/entreprise.png" className="flex-1" />
+                </div>
+              </Field>
               <Field
                 id="company-context"
                 label="Contexte"

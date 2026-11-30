@@ -93,6 +93,8 @@ export const companies = pgTable('companies', {
   // Short line on the card, e.g. "AdTech · Data marketing"
   sector: text('sector'),
   websiteUrl: text('website_url'),
+  // Square logo (http(s) URL or a path of this site such as /logos/weborama.png); null = initials
+  logoUrl: text('logo_url'),
   // Paragraphs separated by a blank line; lines starting with "- " become a bulleted list
   context: text('context'),
   ...timestamps,
