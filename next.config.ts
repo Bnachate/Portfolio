@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
   // PGlite ships a WASM build of Postgres: load it from node_modules instead of bundling it
   serverExternalPackages: ['@electric-sql/pglite'],
   poweredByHeader: false,
+  // Inlined at build time: names the data cache of this build (server/cache.ts)
+  env: { BUILD_STAMP: Date.now().toString(36) },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

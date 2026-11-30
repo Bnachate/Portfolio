@@ -40,7 +40,7 @@ export function CompanyLogo({
 }): JSX.Element {
   // The URL that failed: a new URL (fixed in the admin) is tried again
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const showImage = logoUrl !== null && logoUrl !== failedUrl;
+  const showImage = Boolean(logoUrl) && logoUrl !== failedUrl;
 
   return (
     <span
@@ -54,7 +54,7 @@ export function CompanyLogo({
     >
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element -- small logo, any http(s) URL from the admin
-        <img src={logoUrl} alt="" className="h-full w-full object-contain" onError={() => setFailedUrl(logoUrl)} />
+        <img src={logoUrl ?? undefined} alt="" className="h-full w-full object-contain" onError={() => setFailedUrl(logoUrl)} />
       ) : (
         companyInitials(name)
       )}
