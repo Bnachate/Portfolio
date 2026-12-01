@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getCachedPublicHero } from "@/server/cache";
-import { AI_GUARDRAILS, AI_METHOD, AI_MISTAKE, AI_STEPS, REPO_URL, type AiStep } from "@/app/config/ai";
+import { AI_GUARDRAILS, AI_LEAD, AI_METHOD, AI_MISTAKE, AI_STEPS, REPO_URL, type AiStep } from "@/app/config/ai";
 import { SiteHeader } from "@/app/components/site/SiteHeader";
 import { SiteFooter } from "@/app/components/site/SiteFooter";
 import { PageTitle, Section } from "@/app/components/site/ui";
@@ -35,7 +35,7 @@ export default async function AiPage(): Promise<JSX.Element> {
     <div className="min-h-screen">
       <SiteHeader />
       <main>
-        <PageTitle title="Travailler avec l'IA" lead="Comment ce site a été construit avec une IA, avec quelles commandes, et ce que je garde en main." />
+        <PageTitle title="Travailler avec l'IA" lead={AI_LEAD} />
 
         <Section className="pt-16">
           <div className="border-b border-line">
