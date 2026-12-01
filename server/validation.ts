@@ -109,6 +109,27 @@ const expectedUpdatedAt = z.iso.datetime({ offset: true, error: 'Version invalid
 
 export const updateProjectSchema = z.object(projectFields).partial().extend({ expectedUpdatedAt: expectedUpdatedAt.optional() });
 
+/* ---------- AI section of a project ---------- */
+
+const aiSkillSchema = z.object({
+  skill: shortText(60),
+  title: shortText(100),
+  description: shortText(500),
+  url: optionalHttpUrl,
+});
+
+// null = the form was opened while the project had no section
+export const saveProjectAiSchema = z.object({
+  published: z.boolean({ error: 'Valeur attendue : vrai ou faux' }),
+  intro: optionalText(500),
+  method: optionalText(5000),
+  guardrails: optionalText(3000),
+  mistake: optionalText(3000),
+  guidelinesUrl: optionalHttpUrl,
+  skills: z.array(aiSkillSchema).max(30, '30 skills maximum'),
+  expectedUpdatedAt: expectedUpdatedAt.nullable().optional(),
+});
+
 /* ---------- Experiences ---------- */
 
 const experienceFields = {

@@ -1,4 +1,4 @@
-import { getCachedPublicHero, listCachedProjects } from "@/server/cache";
+import { getCachedPublicHero, listCachedAi, listCachedProjects } from "@/server/cache";
 import type { Metadata } from "next";
 import { CASE_STUDIES_ENABLED } from "@/app/config/content";
 import { SiteHeader } from "@/app/components/site/SiteHeader";
@@ -9,9 +9,9 @@ import { TagList } from "@/app/components/common/Tag";
 import { ImageWithFallback } from "@/app/components/common/ImageWithFallback";
 import { toProjectDescription, type ProjectPoint } from "@/app/components/site/data";
 import { AiSection } from "@/app/components/site/AiSection";
-import { isThisSite } from "@/app/config/ai";
 import { GitHubIcon } from "@/app/components/common/BrandIcons";
 import type { JSX } from "react";
+import type { ProjectAiDTO } from "@/server/services/project-ai";
 import type { ProjectDTO } from "@/server/services/projects";
 import type { TagDTO } from "@/server/services/tags";
 
@@ -24,7 +24,8 @@ export const metadata: Metadata = {
 };
 
 export default async function ProjectsPage(): Promise<JSX.Element> {
-  const [hero, projects] = await Promise.all([getCachedPublicHero(), listCachedProjects()]);
+  const [hero, projects, aiSections] = await Promise.all([getCachedPublicHero(), listCachedProjects(), listCachedAi()]);
+  const aiByProject = new Map(aiSections.map((ai: ProjectAiDTO) => [ai.projectId, ai]));
 
   return (
     <div className="min-h-screen">
@@ -42,6 +43,7 @@ export default async function ProjectsPage(): Promise<JSX.Element> {
                 const meta: string = [project.kind, project.scope].filter(Boolean).join(" · ");
                 // The first action is the filled button, the next ones are outlined
                 const primary: "caseStudy" | "demo" | "github" = CASE_STUDIES_ENABLED ? "caseStudy" : project.demoUrl ? "demo" : "github";
+                const ai: ProjectAiDTO | undefined = aiByProject.get(project.id);
                 return (
                   <article key={project.id} className="flex flex-col gap-10 border-t border-line py-12">
                     <ImageWithFallback
@@ -92,7 +94,7 @@ export default async function ProjectsPage(): Promise<JSX.Element> {
                         </ul>
                       )}
                     </div>
-                    {isThisSite(project.githubUrl) && <AiSection />}
+                    {ai && <AiSection ai={ai} projectTitle={project.title} />}
                   </article>
                 );
               })}

@@ -84,6 +84,40 @@ export const projectTags = pgTable(
   (t: { projectId: ExtraConfigColumn; tagId: ExtraConfigColumn }) => [primaryKey({ columns: [t.projectId, t.tagId] })],
 );
 
+// How a project was built with AI: at most one section per project, shown on its card once published.
+// Texts: paragraphs separated by a blank line; lines starting with "- " become a bulleted list.
+export const projectAi = pgTable('project_ai', {
+  id: serial('id').primaryKey(),
+  projectId: integer('project_id')
+    .notNull()
+    .unique()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  published: boolean('published').notNull().default(false),
+  intro: text('intro'),
+  method: text('method'),
+  guardrails: text('guardrails'),
+  mistake: text('mistake'),
+  // Instructions given to the AI (e.g. the CLAUDE.md of the repository)
+  guidelinesUrl: text('guidelines_url'),
+  ...timestamps,
+});
+
+// Skills (commands) used in an AI section. Not the skills of the "Compétences" page, which are the tags.
+// Always saved with their section, whose updated_at covers them.
+export const aiSkills = pgTable(
+  'ai_skills',
+  {
+    id: serial('id').primaryKey(),
+    aiId: integer('ai_id').notNull().references(() => projectAi.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+    skill: text('skill').notNull(), // e.g. "/ship"
+    title: text('title').notNull(), // e.g. "Livrer"
+    description: text('description').notNull(),
+    url: text('url'),
+  },
+  (table: { aiId: ExtraConfigColumn }) => [index('ai_skills_ai_id_idx').on(table.aiId)],
+);
+
 // Employers: one card on the "Expérience" page, and a page with their context and the positions held there
 export const companies = pgTable('companies', {
   id: serial('id').primaryKey(),

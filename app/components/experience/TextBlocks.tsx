@@ -1,3 +1,4 @@
+import { cn } from "@/app/components/common/utils";
 import { toTextBlocks } from "@/app/components/site/data";
 import type { JSX } from "react";
 import type { TextBlock } from "@/app/components/site/data";
@@ -22,7 +23,7 @@ const itemClass: Record<ListStyle, string> = {
 /** Free text from the admin, as paragraphs and lists (never rendered as HTML). */
 export function TextBlocks({ text, list = "dashes", className = "" }: { text: string; list?: ListStyle; className?: string }): JSX.Element {
   return (
-    <div className={`flex flex-col gap-5 text-[19px] leading-[1.7] text-slate ${className}`}>
+    <div className={cn("flex flex-col gap-5 text-[19px] leading-[1.7] text-slate", className)}>
       {toTextBlocks(text).map((block: TextBlock, index: number) =>
         block.type === "paragraph" ? (
           <p key={index}>{block.text}</p>

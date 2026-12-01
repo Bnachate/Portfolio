@@ -43,6 +43,28 @@ export interface Project {
   updatedAt: string;
 }
 
+/** A command or skill used with the AI on a project, in display order. */
+export interface AiSkill {
+  skill: string;
+  title: string;
+  description: string;
+  url: string | null;
+}
+
+/** AI section of a project (GET /api/projects/[id]/ai): drafts are only returned to the admin. */
+export interface ProjectAi {
+  projectId: number;
+  published: boolean;
+  intro: string | null;
+  method: string | null;
+  guardrails: string | null;
+  mistake: string | null;
+  guidelinesUrl: string | null;
+  skills: AiSkill[];
+  /** Version of the section (ISO date), sent back when saving the edit form */
+  updatedAt: string;
+}
+
 export interface Experience {
   id: number;
   job: string;

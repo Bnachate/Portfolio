@@ -154,23 +154,70 @@ test.describe('Admin - projects', () => {
     await expect(page.getByRole('heading', { name: 'Projet E2E' })).toHaveCount(0);
   });
 
-  test('the project whose GitHub URL is this repository shows the AI section, accessible and readable on a phone (V16)', async ({ page }) => {
+  test('the AI section of a project: draft, then published, folded on the site, accessible and readable on a phone (V16, P9)', async ({ page, browser }) => {
     const created = await page.request.post('/api/projects', {
-      data: { title: 'Ce portfolio', description: 'Ce site', projectImageUrl: 'http://localhost:3100/icon', githubUrl: 'https://github.com/Bnachate/Portfolio' },
+      data: { title: 'Projet IA', description: 'Avec une section IA', projectImageUrl: 'http://localhost:3100/icon' },
     });
     expect(created.status()).toBe(201);
     const { id } = (await created.json()).data;
+    const visitor = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+    const axe = async (target: Page) => {
+      const { violations } = await new AxeBuilder({ page: target }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      return violations.map((v) => ({ rule: v.id, targets: v.nodes.slice(0, 3).map((node) => node.target.join(' ')) }));
+    };
     try {
-      await page.goto('/ia');
-      const section = page.getByRole('article').filter({ hasText: 'Ce portfolio' }).getByRole('region', { name: "Travailler avec l'IA" });
-      await expect(section).toBeInViewport();
-      await expect(section.getByRole('list', { name: 'Skills utilisées' }).getByRole('listitem')).toHaveCount(8);
-      await expect(section.getByRole('link', { name: '/implement-feature' })).toHaveAttribute('target', '_blank');
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-      expect(violations.map((v) => v.id)).toEqual([]);
-      await page.setViewportSize({ width: 320, height: 800 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await openTab(page, 'Projets');
+      const openDialog = () => page.getByRole('button', { name: 'Section IA de Projet IA' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Section IA de Projet IA' });
+      await openDialog();
+      await dialog.getByLabel('Introduction').fill('Intro E2E');
+      await dialog.getByLabel('La méthode').fill('Je décide.\n\nElle développe.');
+      await dialog.getByLabel('Les garde-fous').fill('- Une pull request\n- Des tests');
+      await dialog.getByLabel("Un exemple d'erreur").fill('Un cache.');
+      for (const [n, skill, title] of [[1, '/ship', 'Livrer'], [2, '/db-change', 'Migrer']] as const) {
+        await dialog.getByRole('button', { name: 'Ajouter une skill' }).click();
+        const group = dialog.getByRole('group', { name: `Skill ${n}`, exact: true });
+        await group.getByLabel('Skill', { exact: true }).fill(skill);
+        await group.getByLabel('Titre').fill(title);
+        await group.getByLabel('Description').fill(`Description de ${skill}`);
+        await group.getByLabel('Lien (facultatif)').fill('https://example.com' + skill);
+      }
+      await dialog.getByRole('button', { name: 'Monter /db-change' }).click();
+      expect(await axe(page)).toEqual([]);
+      await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+      await expect(dialog).toBeHidden();
+
+      // A draft is invisible to visitors, on the page and in the API
+      await visitor.goto('/projets');
+      const card = visitor.getByRole('article').filter({ hasText: 'Projet IA' });
+      await expect(card).toBeVisible();
+      await expect(card.getByRole('region', { name: "Travailler avec l'IA" })).toHaveCount(0);
+      expect((await (await visitor.request.get(`/api/projects/${id}/ai`)).json()).data).toBeNull();
+
+      // Published: the rest was kept
+      await openDialog();
+      await expect(dialog.getByLabel('Introduction')).toHaveValue('Intro E2E');
+      await dialog.getByRole('switch', { name: 'Publiée' }).click();
+      await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+      await expect(dialog).toBeHidden();
+
+      await visitor.goto('/projets');
+      const section = card.getByRole('region', { name: "Travailler avec l'IA" });
+      await expect(section.getByText('Intro E2E')).toBeVisible();
+      await expect(section.getByText('Je décide.')).toBeHidden();
+      // Opens with the keyboard
+      await section.locator('summary').focus();
+      await visitor.keyboard.press('Enter');
+      await expect(section.getByText('Je décide.')).toBeVisible();
+      await expect(section.getByText('Masquer le détail')).toBeVisible();
+      const rows = section.getByRole('list', { name: 'Skills utilisées sur Projet IA' }).getByRole('listitem');
+      await expect(rows).toHaveCount(2);
+      await expect(rows.first().getByRole('link', { name: '/db-change' })).toHaveAttribute('href', 'https://example.com/db-change');
+      expect(await axe(visitor)).toEqual([]);
+      await visitor.setViewportSize({ width: 320, height: 800 });
+      expect(await visitor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     } finally {
+      await visitor.context().close();
       expect((await page.request.delete(`/api/projects/${id}`)).status()).toBe(200);
     }
   });

@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { Button } from "../common/Button";
+import { IconButton } from "../common/IconButton";
 import { ErrorBanner } from "../common/ErrorBanner";
 import { TextLink } from "../common/AppLink";
 import { ImageWithFallback } from "../common/ImageWithFallback";
@@ -21,6 +22,7 @@ import { createTag, getTags } from "@/app/services/admin/experiences.service";
 import { getErrorMessage, isConflict } from "@/app/config/api.config";
 import { CASE_STUDIES_ENABLED } from "@/app/config/content";
 import { ProjectDialog, type ProjectFormData } from "./projects-tab/modal/ProjectDialog";
+import { ProjectAiDialog } from "./projects-tab/modal/ProjectAiDialog";
 import type { Project, Tag } from "@/app/types/api";
 import { useReadOnly } from "@/app/admin/ReadOnlyContext";
 import type { JSX } from "react";
@@ -67,6 +69,7 @@ export function ProjectsTab(): JSX.Element {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
+  const [aiProject, setAiProject] = useState<Project | null>(null);
   const [formData, setFormData] = useState<ProjectFormData>(EMPTY_FORM);
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
@@ -209,6 +212,9 @@ export function ProjectsTab(): JSX.Element {
           onReset={resetForm}
         />
       )}
+      {!readOnly && aiProject && (
+        <ProjectAiDialog projectId={aiProject.id} projectTitle={aiProject.title} onClose={() => setAiProject(null)} />
+      )}
       {count === 0 ? (
         <p className="p-6 font-display text-base text-slate">Aucun projet. Ajoutez le premier avec le bouton « Nouveau projet ».</p>
       ) : (
@@ -268,6 +274,9 @@ export function ProjectsTab(): JSX.Element {
                     {CASE_STUDIES_ENABLED && <ViewLink label={`Voir ${project.title} sur le site`} href={`/projets/${project.id}`} />}
                     {!readOnly && (
                       <>
+                        <IconButton label={`Section IA de ${project.title}`} onClick={() => setAiProject(project)}>
+                          <Sparkles size={20} aria-hidden="true" />
+                        </IconButton>
                         <EditButton label={`Modifier ${project.title}`} onClick={() => handleEdit(project)} />
                         <DeleteButton label={`Supprimer ${project.title}`} onClick={() => setDeleteTargetId(project.id)} />
                       </>
@@ -276,7 +285,7 @@ export function ProjectsTab(): JSX.Element {
                   {deleteTargetId === project.id && (
                     <DeleteConfirmDialog
                       question={`Supprimer « ${project.title} » ?`}
-                      detail="Le projet et son étude de cas seront retirés du site. Cette action est définitive."
+                      detail="Le projet, son étude de cas et sa section IA seront retirés du site. Cette action est définitive."
                       onConfirm={() => handleDelete(project.id)}
                       onCancel={() => setDeleteTargetId(null)}
                       busy={isBusy}

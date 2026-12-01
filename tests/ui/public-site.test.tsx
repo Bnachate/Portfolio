@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -16,7 +14,7 @@ import SkillsPage from '@/app/competences/page';
 import ContactPage from '@/app/contact/page';
 import LegalNoticePage from '@/app/mentions-legales/page';
 import NotFound from '@/app/not-found';
-import { AI_SECTION_ID, AI_STEPS, REPO_URL, isThisSite } from '@/app/config/ai';
+import { listPublishedAi, type ProjectAiDTO } from '@/server/services/project-ai';
 import sitemap from '@/app/sitemap';
 import { getPublicHero } from '@/server/services/hero';
 import { findProject, listProjects } from '@/server/services/projects';
@@ -32,6 +30,7 @@ import type { ProjectDTO } from '@/server/services/projects';
 vi.mock('@/server/services/hero', () => ({ getPublicHero: vi.fn() }));
 vi.mock('@/server/services/projects', () => ({ listProjects: vi.fn(), findProject: vi.fn() }));
 vi.mock('@/server/services/experiences', () => ({ listExperiences: vi.fn(), listEmployers: vi.fn(), findEmployer: vi.fn() }));
+vi.mock('@/server/services/project-ai', () => ({ listPublishedAi: vi.fn(async () => []) }));
 vi.mock('@/server/services/tags', () => ({ listTags: vi.fn() }));
 vi.mock('@/server/services/skill-domains', () => ({ listSkillDomains: vi.fn() }));
 vi.mock('@/server/services/sitemap', () => ({
@@ -507,54 +506,31 @@ describe('Contact page', () => {
   });
 });
 
-describe('AI section of the portfolio project', () => {
-  const thisSite = { ...PROJECT, githubUrl: REPO_URL };
+describe('AI section of a project', () => {
+  const AI: ProjectAiDTO = {
+    projectId: PROJECT.id, published: true, intro: 'Mon intro', method: 'M', guardrails: null, mistake: null, guidelinesUrl: null, skills: [], updatedAt: '2026-12-01T10:00:00.000Z',
+  };
 
-  it('lists each step with its command, linked to its source for the skills of the repository', async () => {
-    vi.mocked(listProjects).mockResolvedValue([thisSite]);
-    const { container } = render(await ProjectsPage());
-    const section = screen.getByRole('region', { name: "Travailler avec l'IA" });
-    expect(within(section).getByRole('heading', { level: 3, name: "Travailler avec l'IA" })).toBeInTheDocument();
-    const rows = within(screen.getByRole('list', { name: 'Skills utilisées' })).getAllByRole('listitem');
-    expect(rows).toHaveLength(AI_STEPS.length);
-    AI_STEPS.forEach(({ need, command, skill, text }, i) => {
-      expect(rows[i]).toHaveTextContent(need);
-      expect(rows[i]).toHaveTextContent(text);
-      const link = within(rows[i]!).queryByRole('link', { name: command });
-      if (skill) expect(link).toHaveAttribute('href', `${REPO_URL}/blob/main/.claude/skills/${skill}/SKILL.md`);
-      else expect(link).toBeNull();
-    });
-    noContactDetails(container);
-  });
-
-  it('only links skills that exist in the repository', () => {
-    for (const { skill, command } of AI_STEPS) {
-      if (!skill) continue;
-      expect(command).toBe(`/${skill}`);
-      expect(existsSync(path.join(process.cwd(), '.claude', 'skills', skill, 'SKILL.md')), skill).toBe(true);
-    }
-  });
-
-  it('shows under this very site only, and nowhere in the menu or the footer', async () => {
-    vi.mocked(listProjects).mockResolvedValue([thisSite, { ...PROJECT, id: 8, title: 'Autre', githubUrl: 'https://github.com/x/autre' }]);
+  it('shows under the project it belongs to only, and nowhere in the menu or the footer', async () => {
+    vi.mocked(listProjects).mockResolvedValue([{ ...PROJECT, id: 8, title: 'Autre' }, PROJECT]);
+    vi.mocked(listPublishedAi).mockResolvedValueOnce([AI]);
     render(await ProjectsPage());
     const sections = screen.getAllByRole('region', { name: "Travailler avec l'IA" });
     expect(sections).toHaveLength(1);
     expect(sections[0]!.closest('article')).toContainElement(screen.getByRole('heading', { level: 2, name: PROJECT.title }));
-    expect(sections[0]).toHaveAttribute('id', AI_SECTION_ID);
     for (const name of ['Navigation principale', 'Liens du pied de page']) {
       expect(within(screen.getByRole('navigation', { name })).queryByRole('link', { name: /IA/ })).toBeNull();
     }
   });
 
-  it('the old /ia address leads to the section', async () => {
-    const { default: nextConfig } = await import('@/next.config');
-    expect(await nextConfig.redirects!()).toEqual([{ source: '/ia', destination: `/projets#${AI_SECTION_ID}`, permanent: false }]);
+  it('does not show on a project without a published section', async () => {
+    render(await ProjectsPage());
+    expect(screen.queryByRole('region', { name: "Travailler avec l'IA" })).toBeNull();
   });
 
-  it('recognizes the repository whatever the case or the ending', () => {
-    expect(['https://github.com/bnachate/portfolio/', `${REPO_URL}.git`, REPO_URL].every(isThisSite)).toBe(true);
-    expect([null, '', 'https://github.com/Bnachate', `${REPO_URL}-2`].some(isThisSite)).toBe(false);
+  it('the old /ia address leads to the projects', async () => {
+    const { default: nextConfig } = await import('@/next.config');
+    expect(await nextConfig.redirects!()).toEqual([{ source: '/ia', destination: '/projets', permanent: false }]);
   });
 });
 
