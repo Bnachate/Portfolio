@@ -146,6 +146,20 @@ test.describe('Public site (visitor)', () => {
       await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     }
 
+    // Logo and name share one line, whatever the number of columns
+    for (const width of [1440, 1280, 1024, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const name of ['Weborama', 'Ipocamp', 'Octelio Conseil']) {
+        const heading = page.getByRole('heading', { level: 2, name, exact: true });
+        const title = (await heading.boundingBox())!;
+        const logo = (await cards.filter({ has: heading }).getByTestId('company-logo').boundingBox())!;
+        expect(logo.x + logo.width, `${name} at ${width}px`).toBeLessThan(title.x);
+        expect(Math.abs(logo.y + logo.height / 2 - (title.y + title.height / 2)), `${name} at ${width}px`).toBeLessThan(2);
+        // One line of text (line height is about the font size), so no taller than the logo
+        expect(title.height, `${name} at ${width}px`).toBeLessThanOrEqual(logo.height);
+      }
+    }
+
     await page.goto('/');
     const profiles = page.getByRole('navigation', { name: 'Profils en ligne' });
     await expect(profiles.getByRole('link', { name: 'GitHub' }).locator('svg')).toBeVisible();
