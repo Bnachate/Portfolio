@@ -184,7 +184,7 @@ test.describe('Public site (visitor)', () => {
 
   test('the old /ia address leads to the projects (V16)', async ({ page }) => {
     await page.goto('/ia');
-    await expect(page).toHaveURL('/projets#travailler-avec-l-ia');
+    await expect(page).toHaveURL('/projets');
   });
 
   test('an unknown employer page answers 404 (V3)', async ({ page }) => {

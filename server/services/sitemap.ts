@@ -1,7 +1,7 @@
 import { eq, max, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { onlyRow } from '../db/rows';
-import { companies, experiences, experienceTags, hero, projects, projectTags, skillDomains, tags } from '../db/schema';
+import { companies, experiences, experienceTags, hero, projectAi, projects, projectTags, skillDomains, tags } from '../db/schema';
 
 /** Last change of each kind of content shown on the public pages (null when the table is empty). */
 export type ContentDates = {
@@ -28,7 +28,8 @@ export async function getContentDates(): Promise<ContentDates> {
       hero: sql`(select max(${hero.updatedAt}) from ${hero})`,
       experiences: sql`(select max(${experiences.updatedAt}) from ${experiences})`,
       companies: sql`(select max(${companies.updatedAt}) from ${companies})`,
-      projects: sql`(select max(${projects.updatedAt}) from ${projects})`,
+      // A published AI section shows on the project's card; a draft does not
+      projects: sql`(select greatest((select max(${projects.updatedAt}) from ${projects}), (select max(${projectAi.updatedAt}) from ${projectAi} where ${projectAi.published})))`,
       tags: sql`(select max(${tags.updatedAt}) from ${tags})`,
       skillDomains: sql`(select max(${skillDomains.updatedAt}) from ${skillDomains})`,
     })

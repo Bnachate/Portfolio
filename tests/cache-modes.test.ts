@@ -20,7 +20,7 @@ describe('public data cache', () => {
 
   it('is named after the build in production: a new build never reads the data of an earlier one', async () => {
     await loadCache({ NODE_ENV: 'production', BUILD_STAMP: 'build-a' });
-    expect(cacheSpy).toHaveBeenCalledTimes(8);
+    expect(cacheSpy).toHaveBeenCalledTimes(9);
     for (const call of cacheSpy.mock.calls as unknown[][]) expect(call[1]).toEqual([expect.any(String), 'build-a']);
   });
 });

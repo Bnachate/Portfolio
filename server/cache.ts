@@ -2,6 +2,7 @@ import { revalidateTag, unstable_cache } from 'next/cache';
 import { handler } from './http';
 import { getPublicHero } from './services/hero';
 import { findProject, listProjects } from './services/projects';
+import { listPublishedAi } from './services/project-ai';
 import { findEmployer, listEmployers, listExperiences } from './services/experiences';
 import { listTags } from './services/tags';
 import { listSkillDomains } from './services/skill-domains';
@@ -30,6 +31,8 @@ function cached<A extends unknown[], R>(name: string, read: (...args: A) => Prom
 export const getCachedPublicHero = cached('public-hero', getPublicHero);
 export const listCachedProjects = cached('projects', listProjects);
 export const findCachedProject = cached('project', findProject);
+/** Published AI sections only: drafts never reach the public pages. */
+export const listCachedAi = cached('project-ai', listPublishedAi);
 export const listCachedExperiences = cached('experiences', listExperiences);
 export const listCachedEmployers = cached('employers', listEmployers);
 export const findCachedEmployer = cached('employer', findEmployer);
