@@ -28,6 +28,7 @@ vi.mock('@/app/config/content', async (importOriginal) => ({
   },
 }));
 
+vi.mock('@/app/services/admin/project-ai.service', () => ({ getProjectAi: vi.fn(async () => null), saveProjectAi: vi.fn() }));
 vi.mock('@/app/services/admin/projects.service', () => ({
   getProjects: vi.fn(),
   createProject: vi.fn(),

@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Sparkles } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "../common/Button";
-import { IconButton } from "../common/IconButton";
 import { ErrorBanner } from "../common/ErrorBanner";
 import { TextLink } from "../common/AppLink";
 import { ImageWithFallback } from "../common/ImageWithFallback";
@@ -21,8 +20,8 @@ import {
 import { createTag, getTags } from "@/app/services/admin/experiences.service";
 import { getErrorMessage, isConflict } from "@/app/config/api.config";
 import { CASE_STUDIES_ENABLED } from "@/app/config/content";
-import { ProjectDialog, type ProjectFormData } from "./projects-tab/modal/ProjectDialog";
-import { ProjectAiDialog } from "./projects-tab/modal/ProjectAiDialog";
+import { ProjectDialog, type ProjectDialogTab, type ProjectFormData } from "./projects-tab/modal/ProjectDialog";
+import { useProjectAi } from "./projects-tab/useProjectAi";
 import type { Project, Tag } from "@/app/types/api";
 import { useReadOnly } from "@/app/admin/ReadOnlyContext";
 import type { JSX } from "react";
@@ -60,6 +59,28 @@ const toPayload = (form: ProjectFormData): ProjectPayload => ({
   tags: form.tags.map((tag: Tag) => tag.id),
 });
 
+const toForm = (project: Project): ProjectFormData => ({
+  title: project.title,
+  description: project.description,
+  projectImageUrl: project.projectImageUrl,
+  githubUrl: project.githubUrl ?? "",
+  demoUrl: project.demoUrl ?? "",
+  tags: project.tags,
+  position: project.position,
+  kind: project.kind ?? "",
+  scope: project.scope ?? "",
+  role: project.role ?? "",
+  context: project.context ?? "",
+  achievements: project.achievements ?? "",
+  results: project.results ?? "",
+});
+
+/** Same content? Keys are in the same order (both come from `toPayload`); the order of tags does not matter. */
+const samePayload = (a: ProjectPayload, b: ProjectPayload): boolean => {
+  const key = (payload: ProjectPayload): string => JSON.stringify({ ...payload, tags: [...payload.tags].sort((x: number, y: number) => x - y) });
+  return key(a) === key(b);
+};
+
 const VISIBLE_TAGS = 4;
 
 export function ProjectsTab(): JSX.Element {
@@ -69,7 +90,8 @@ export function ProjectsTab(): JSX.Element {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
-  const [aiProject, setAiProject] = useState<Project | null>(null);
+  const [dialogTab, setDialogTab] = useState<ProjectDialogTab>("project");
+  const ai = useProjectAi();
   const [formData, setFormData] = useState<ProjectFormData>(EMPTY_FORM);
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
@@ -92,27 +114,17 @@ export function ProjectsTab(): JSX.Element {
     setFormData(EMPTY_FORM);
     setEditingProject(null);
     setFormError("");
+    setDialogTab("project");
+    ai.startEmpty();
     setIsDialogOpen(false);
   };
 
   const handleEdit = (project: Project): void => {
     setDeleteTargetId(null);
     setEditingProject(project);
-    setFormData({
-      title: project.title,
-      description: project.description,
-      projectImageUrl: project.projectImageUrl,
-      githubUrl: project.githubUrl ?? "",
-      demoUrl: project.demoUrl ?? "",
-      tags: project.tags,
-      position: project.position,
-      kind: project.kind ?? "",
-      scope: project.scope ?? "",
-      role: project.role ?? "",
-      context: project.context ?? "",
-      achievements: project.achievements ?? "",
-      results: project.results ?? "",
-    });
+    setFormData(toForm(project));
+    ai.load(project.id);
+    setDialogTab("project");
     setFormError("");
     setIsDialogOpen(true);
   };
@@ -148,22 +160,41 @@ export function ProjectsTab(): JSX.Element {
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     if (!isFormValid) return;
+    const invalidAi = ai.invalid();
+    if (invalidAi) {
+      setDialogTab("ai");
+      setFormError(invalidAi);
+      return;
+    }
     setIsSaving(true);
     setFormError("");
+    // What is being saved, so an error shows in the tab it comes from
+    let step: ProjectDialogTab = "project";
+    let projectSaved = false;
     try {
       const payload = toPayload(formData);
-      if (editingProject) {
-        await updateProject(editingProject.id, payload, editingProject.updatedAt);
-      } else {
+      let project = editingProject;
+      // Saved apart from the AI section: an untouched part is not sent, so its date does not move
+      if (!project) {
         // Computed on submit (the list may still be loading when the form opens)
-        await createProject({ ...payload, position: nextPosition(projects) });
+        project = await createProject({ ...payload, position: nextPosition(projects) });
+        projectSaved = true;
+      } else if (!samePayload(payload, toPayload(toForm(project)))) {
+        project = await updateProject(project.id, payload, project.updatedAt);
+        projectSaved = true;
       }
-      await fetchProjects();
+      // From now on the project exists: if the AI section fails, trying again must not create it twice
+      setEditingProject(project);
+      step = "ai";
+      if (ai.isDirty) await ai.save(project.id);
       resetForm();
+      await fetchProjects().catch((err: unknown) => setError(getErrorMessage(err, "Enregistré, mais la liste n'a pas pu être rechargée")));
     } catch (err) {
-      setFormError(getErrorMessage(err, "Impossible d'enregistrer le projet"));
-      // Changed elsewhere: reload the list, so reopening the form starts from the latest version
-      if (isConflict(err)) await fetchProjects().catch(() => undefined);
+      setDialogTab(step);
+      const message = getErrorMessage(err, step === "ai" ? "Impossible d'enregistrer la section IA" : "Impossible d'enregistrer le projet");
+      setFormError(projectSaved ? `Le projet est enregistré, mais pas sa section IA. ${message}` : message);
+      // Changed elsewhere, or only the project saved: the list shows the latest version
+      if (step === "ai" || isConflict(err)) await fetchProjects().catch(() => undefined);
     } finally {
       setIsSaving(false);
     }
@@ -199,10 +230,17 @@ export function ProjectsTab(): JSX.Element {
       {!readOnly && (
         <ProjectDialog
           isOpen={isDialogOpen}
-          onOpenChange={(open: boolean) => (open ? setIsDialogOpen(true) : resetForm())}
+          onOpenChange={(open: boolean) => {
+            // Not while saving: the answer would come back to a closed form
+            if (open) setIsDialogOpen(true);
+            else if (!isSaving) resetForm();
+          }}
           isEditing={Boolean(editingProject)}
           isSaving={isSaving}
-          submitDisabled={isSaving || !isFormValid}
+          isProjectValid={isFormValid}
+          tab={dialogTab}
+          onTabChange={setDialogTab}
+          ai={ai}
           error={formError}
           formData={formData}
           tags={tags}
@@ -211,9 +249,6 @@ export function ProjectsTab(): JSX.Element {
           onSubmit={handleSubmit}
           onReset={resetForm}
         />
-      )}
-      {!readOnly && aiProject && (
-        <ProjectAiDialog projectId={aiProject.id} projectTitle={aiProject.title} onClose={() => setAiProject(null)} />
       )}
       {count === 0 ? (
         <p className="p-6 font-display text-base text-slate">Aucun projet. Ajoutez le premier avec le bouton « Nouveau projet ».</p>
@@ -274,9 +309,6 @@ export function ProjectsTab(): JSX.Element {
                     {CASE_STUDIES_ENABLED && <ViewLink label={`Voir ${project.title} sur le site`} href={`/projets/${project.id}`} />}
                     {!readOnly && (
                       <>
-                        <IconButton label={`Section IA de ${project.title}`} onClick={() => setAiProject(project)}>
-                          <Sparkles size={20} aria-hidden="true" />
-                        </IconButton>
                         <EditButton label={`Modifier ${project.title}`} onClick={() => handleEdit(project)} />
                         <DeleteButton label={`Supprimer ${project.title}`} onClick={() => setDeleteTargetId(project.id)} />
                       </>

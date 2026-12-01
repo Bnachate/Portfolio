@@ -167,8 +167,13 @@ test.describe('Admin - projects', () => {
     };
     try {
       await openTab(page, 'Projets');
-      const openDialog = () => page.getByRole('button', { name: 'Section IA de Projet IA' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Section IA de Projet IA' });
+      const dialog = page.getByRole('dialog', { name: 'Modifier le projet' });
+      const openDialog = async () => {
+        await page.getByRole('button', { name: 'Modifier Projet IA' }).click();
+        expect(await axe(page)).toEqual([]);
+        await dialog.getByRole('tab', { name: 'IA' }).click();
+      };
+      const save = () => dialog.getByRole('button', { name: 'Mettre à jour' }).click();
       await openDialog();
       await dialog.getByLabel('Introduction').fill('Intro E2E');
       await dialog.getByLabel('La méthode').fill('Je décide.\n\nElle développe.');
@@ -184,7 +189,7 @@ test.describe('Admin - projects', () => {
       }
       await dialog.getByRole('button', { name: 'Monter /db-change' }).click();
       expect(await axe(page)).toEqual([]);
-      await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+      await save();
       await expect(dialog).toBeHidden();
 
       // A draft is invisible to visitors, on the page and in the API
@@ -198,7 +203,7 @@ test.describe('Admin - projects', () => {
       await openDialog();
       await expect(dialog.getByLabel('Introduction')).toHaveValue('Intro E2E');
       await dialog.getByRole('switch', { name: 'Publiée' }).click();
-      await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+      await save();
       await expect(dialog).toBeHidden();
 
       await visitor.goto('/projets');
