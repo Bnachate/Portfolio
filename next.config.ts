@@ -37,6 +37,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Inlined at build time: names the data cache of this build (server/cache.ts)
   env: { BUILD_STAMP: Date.now().toString(36) },
+  async redirects() {
+    // Temporary (307): /ia was a page for a day, now a section of the portfolio project
+    return [{ source: '/ia', destination: '/projets#travailler-avec-l-ia', permanent: false }];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

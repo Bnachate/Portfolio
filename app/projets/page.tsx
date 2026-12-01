@@ -8,7 +8,7 @@ import { ButtonLink } from "@/app/components/common/Button";
 import { TagList } from "@/app/components/common/Tag";
 import { ImageWithFallback } from "@/app/components/common/ImageWithFallback";
 import { toProjectDescription, type ProjectPoint } from "@/app/components/site/data";
-import { TextLink } from "@/app/components/common/AppLink";
+import { AiSection } from "@/app/components/site/AiSection";
 import { isThisSite } from "@/app/config/ai";
 import { GitHubIcon } from "@/app/components/common/BrandIcons";
 import type { JSX } from "react";
@@ -80,11 +80,6 @@ export default async function ProjectsPage(): Promise<JSX.Element> {
                             </ButtonLink>
                           )}
                         </div>
-                        {isThisSite(project.githubUrl) && (
-                          <TextLink href="/ia" variant="underline">
-                            Comment je l&apos;ai construit avec l&apos;IA
-                          </TextLink>
-                        )}
                       </div>
                       {points.length > 0 && (
                         <ul aria-label={`Détails techniques de ${project.title}`} className="flex min-w-0 flex-col border-b border-line">
@@ -97,6 +92,7 @@ export default async function ProjectsPage(): Promise<JSX.Element> {
                         </ul>
                       )}
                     </div>
+                    {isThisSite(project.githubUrl) && <AiSection />}
                   </article>
                 );
               })}

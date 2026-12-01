@@ -7,7 +7,7 @@ import { Button, ButtonLink } from "@/app/components/common/Button";
 import { cn } from "@/app/components/common/utils";
 import type { JSX } from "react";
 
-export type PageKey = "home" | "projets" | "experience" | "competences" | "ia" | "contact";
+export type PageKey = "home" | "projets" | "experience" | "competences" | "contact";
 
 type NavKey = PageKey | "admin";
 
@@ -18,7 +18,6 @@ const NAV: NavItem[] = [
   { key: "projets", href: "/projets", label: "Projets" },
   { key: "experience", href: "/experience", label: "Expérience" },
   { key: "competences", href: "/competences", label: "Compétences" },
-  { key: "ia", href: "/ia", label: "IA" },
   { key: "contact", href: "/contact", label: "Contact" },
   // Admin panel: read-only for visitors, editable once logged in
   { key: "admin", href: "/admin", label: "Admin" },

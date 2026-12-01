@@ -49,9 +49,6 @@ export function SiteFooter({ links, large = false }: { links: FooterLinks; large
               <LinkedInIcon size={16} />
               LinkedIn
             </TextLink>
-            <TextLink variant="onInk" href="/ia">
-              Travailler avec l&apos;IA
-            </TextLink>
             <TextLink variant="onInk" href="/mentions-legales">
               Mentions légales
             </TextLink>
