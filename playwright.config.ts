@@ -17,7 +17,8 @@ export default defineConfig({
   // most one login and one contact message, which stays under the rate limits (5 per window).
   retries: process.env.CI ? 1 : 0,
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  // `github` names the failing tests on the run page, without opening the log
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL,
     locale: 'fr-FR',
