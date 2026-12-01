@@ -37,6 +37,7 @@ vi.mock('@/app/services/admin/contacts.service', () => ({
 }));
 vi.mock('@/app/services/auth.service', () => ({ login: vi.fn(), logout: vi.fn() }));
 vi.mock('@/app/services/admin/hero.service', () => ({ getHero: vi.fn(), saveHero: vi.fn() }));
+vi.mock('@/app/services/admin/project-ai.service', () => ({ getProjectAi: vi.fn(async () => null), saveProjectAi: vi.fn() }));
 vi.mock('@/app/services/admin/projects.service', () => ({
   getProjects: vi.fn(),
   createProject: vi.fn(),
