@@ -7,7 +7,7 @@ import { Button, ButtonLink } from "@/app/components/common/Button";
 import { cn } from "@/app/components/common/utils";
 import type { JSX } from "react";
 
-export type PageKey = "home" | "projets" | "experience" | "competences" | "contact";
+export type PageKey = "home" | "projets" | "experience" | "competences" | "ia" | "contact";
 
 type NavKey = PageKey | "admin";
 
@@ -18,6 +18,7 @@ const NAV: NavItem[] = [
   { key: "projets", href: "/projets", label: "Projets" },
   { key: "experience", href: "/experience", label: "Expérience" },
   { key: "competences", href: "/competences", label: "Compétences" },
+  { key: "ia", href: "/ia", label: "IA" },
   { key: "contact", href: "/contact", label: "Contact" },
   // Admin panel: read-only for visitors, editable once logged in
   { key: "admin", href: "/admin", label: "Admin" },
@@ -97,7 +98,7 @@ export function SiteNav({ current, dark, cvUrl }: { current?: PageKey; dark: boo
               aria-current={active ? "page" : undefined}
               onClick={close}
               className={cn(
-                "flex min-h-11 items-center px-3.5 py-2.5 transition-colors duration-150",
+                "flex min-h-11 items-center px-3.5 py-2.5 transition-colors duration-150 lg:px-2 xl:px-3.5",
                 // Current page: mint rule on the left in the list, under the link in the row
                 "border-l-[3px] lg:border-b-2 lg:border-l-0",
                 active ? (dark ? "border-mint-light" : "border-mint") : "border-transparent",

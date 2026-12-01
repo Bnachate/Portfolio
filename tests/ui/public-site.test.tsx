@@ -177,7 +177,7 @@ describe('SiteHeader', () => {
     render(<SiteHeader current="experience" />);
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
     const hrefs = within(nav).getAllByRole('link').map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/admin', '/CV_Brahim_Nachate_Developpeur_Full-Stack.pdf']);
+    expect(hrefs).toEqual(['/', '/projets', '/experience', '/competences', '/ia', '/contact', '/admin', '/CV_Brahim_Nachate_Developpeur_Full-Stack.pdf']);
     expect(within(nav).getByRole('link', { name: 'Expérience' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Accueil' })).not.toHaveAttribute('aria-current');
   });
@@ -512,6 +512,7 @@ describe('AI page', () => {
   it('lists each step with its command, linked to its source for the skills of the repository', async () => {
     const { container } = render(await AiPage());
     expect(screen.getByRole('heading', { level: 1, name: "Travailler avec l'IA" })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Navigation principale' })).getByRole('link', { name: 'IA' })).toHaveAttribute('aria-current', 'page');
     const rows = within(screen.getByRole('list', { name: 'Skills utilisées' })).getAllByRole('listitem');
     expect(rows).toHaveLength(AI_STEPS.length);
     AI_STEPS.forEach(({ need, command, skill, text }, i) => {

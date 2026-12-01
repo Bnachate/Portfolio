@@ -33,7 +33,7 @@ export default async function AiPage(): Promise<JSX.Element> {
 
   return (
     <div className="min-h-screen">
-      <SiteHeader />
+      <SiteHeader current="ia" />
       <main>
         <PageTitle title="Travailler avec l'IA" lead={AI_LEAD} />
 
