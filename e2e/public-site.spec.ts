@@ -166,6 +166,18 @@ test.describe('Public site (visitor)', () => {
     await expect(profiles.getByRole('link', { name: 'LinkedIn' }).locator('svg')).toBeVisible();
   });
 
+  test('the footer leads to the AI page: its steps and their commands, no horizontal scroll on a phone (V16)', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Liens du pied de page' }).getByRole('link', { name: "Travailler avec l'IA" }).click();
+    await expect(page).toHaveURL('/ia');
+    await expect(page).toHaveTitle("Travailler avec l'IA | Brahim Nachate");
+    const steps = page.getByRole('list', { name: 'Skills utilisées' });
+    await expect(steps.getByRole('listitem')).toHaveCount(8);
+    await expect(steps.getByRole('link', { name: '/implement-feature' })).toHaveAttribute('target', '_blank');
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
   test('an unknown employer page answers 404 (V3)', async ({ page }) => {
     expect((await page.goto('/experience/inconnue'))?.status()).toBe(404);
     await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();

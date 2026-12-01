@@ -16,7 +16,7 @@ async function expectNoViolations(page: Page, label: string) {
 
 test.describe('Accessibility (visitor)', () => {
   test('every public page (X1)', async ({ page }) => {
-    for (const path of ['/', '/projets', '/experience', '/experience/weborama', '/competences', '/contact', '/mentions-legales']) {
+    for (const path of ['/', '/projets', '/experience', '/experience/weborama', '/competences', '/contact', '/ia', '/mentions-legales']) {
       await page.goto(path);
       await expectNoViolations(page, path);
     }
