@@ -6,6 +6,7 @@ const PAGES = [
   { path: '/projets', title: 'Projets | Brahim Nachate', nav: 'Projets' },
   { path: '/experience', title: 'Expérience | Brahim Nachate', nav: 'Expérience' },
   { path: '/competences', title: 'Compétences | Brahim Nachate', nav: 'Compétences' },
+  { path: '/ia', title: "Travailler avec l'IA | Brahim Nachate", nav: 'IA' },
   { path: '/contact', title: 'Contact | Brahim Nachate', nav: 'Contact' },
 ];
 
@@ -93,6 +94,14 @@ test.describe('Public site (visitor)', () => {
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
     await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Contact' })).toBeVisible();
+    // Still one row at the smallest desktop width, with every link
+    await page.setViewportSize({ width: 1024, height: 800 });
+    const tops = await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top + link.getBoundingClientRect().height / 2));
+    expect(tops).toHaveLength(8);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
+    const header = page.getByRole('banner');
+    expect((await header.boundingBox())!.height).toBeLessThan(140);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
   test('the experience page lists the employers, each card opens its context and missions (V3)', async ({ page }) => {
@@ -164,6 +173,18 @@ test.describe('Public site (visitor)', () => {
     const profiles = page.getByRole('navigation', { name: 'Profils en ligne' });
     await expect(profiles.getByRole('link', { name: 'GitHub' }).locator('svg')).toBeVisible();
     await expect(profiles.getByRole('link', { name: 'LinkedIn' }).locator('svg')).toBeVisible();
+  });
+
+  test('the footer leads to the AI page: its steps and their commands, no horizontal scroll on a phone (V16)', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Liens du pied de page' }).getByRole('link', { name: "Travailler avec l'IA" }).click();
+    await expect(page).toHaveURL('/ia');
+    await expect(page).toHaveTitle("Travailler avec l'IA | Brahim Nachate");
+    const steps = page.getByRole('list', { name: 'Skills utilisées' });
+    await expect(steps.getByRole('listitem')).toHaveCount(8);
+    await expect(steps.getByRole('link', { name: '/implement-feature' })).toHaveAttribute('target', '_blank');
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
   test('an unknown employer page answers 404 (V3)', async ({ page }) => {

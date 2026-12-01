@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,6 +16,8 @@ import SkillsPage from '@/app/competences/page';
 import ContactPage from '@/app/contact/page';
 import LegalNoticePage from '@/app/mentions-legales/page';
 import NotFound from '@/app/not-found';
+import AiPage from '@/app/ia/page';
+import { AI_STEPS, REPO_URL, isThisSite } from '@/app/config/ai';
 import sitemap from '@/app/sitemap';
 import { getPublicHero } from '@/server/services/hero';
 import { findProject, listProjects } from '@/server/services/projects';
@@ -173,7 +177,7 @@ describe('SiteHeader', () => {
     render(<SiteHeader current="experience" />);
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
     const hrefs = within(nav).getAllByRole('link').map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/admin', '/CV_Brahim_Nachate_Developpeur_Full-Stack.pdf']);
+    expect(hrefs).toEqual(['/', '/projets', '/experience', '/competences', '/ia', '/contact', '/admin', '/CV_Brahim_Nachate_Developpeur_Full-Stack.pdf']);
     expect(within(nav).getByRole('link', { name: 'Expérience' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Accueil' })).not.toHaveAttribute('aria-current');
   });
@@ -360,7 +364,7 @@ describe('sitemap', () => {
     const urls = async () => (await sitemap()).map((entry) => new URL(entry.url).pathname);
     expect(await urls()).toContain('/projets/7');
     flags.caseStudies = false;
-    expect(await urls()).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/mentions-legales', '/experience/weborama']);
+    expect(await urls()).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/ia', '/mentions-legales', '/experience/weborama']);
   });
 
   it('dates each page with the latest change of what it shows', async () => {
@@ -383,7 +387,7 @@ describe('sitemap', () => {
     vi.mocked(getProjectDates).mockRejectedValueOnce(new Error('down'));
     vi.mocked(getEmployerDates).mockRejectedValueOnce(new Error('down'));
     const entries = await sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/mentions-legales']);
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/ia', '/mentions-legales']);
     expect(entries.every((e) => e.lastModified === undefined)).toBe(true);
   });
 });
@@ -501,6 +505,44 @@ describe('Contact page', () => {
     render(await ContactPage());
     expect(screen.getByText(/supprimé au bout de 12 mois/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'mentions légales' })).toHaveAttribute('href', '/mentions-legales');
+  });
+});
+
+describe('AI page', () => {
+  it('lists each step with its command, linked to its source for the skills of the repository', async () => {
+    const { container } = render(await AiPage());
+    expect(screen.getByRole('heading', { level: 1, name: "Travailler avec l'IA" })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Navigation principale' })).getByRole('link', { name: 'IA' })).toHaveAttribute('aria-current', 'page');
+    const rows = within(screen.getByRole('list', { name: 'Skills utilisées' })).getAllByRole('listitem');
+    expect(rows).toHaveLength(AI_STEPS.length);
+    AI_STEPS.forEach(({ need, command, skill, text }, i) => {
+      expect(rows[i]).toHaveTextContent(need);
+      expect(rows[i]).toHaveTextContent(text);
+      const link = within(rows[i]!).queryByRole('link', { name: command });
+      if (skill) expect(link).toHaveAttribute('href', `${REPO_URL}/blob/main/.claude/skills/${skill}/SKILL.md`);
+      else expect(link).toBeNull();
+    });
+    noContactDetails(container);
+  });
+
+  it('only links skills that exist in the repository', () => {
+    for (const { skill, command } of AI_STEPS) {
+      if (!skill) continue;
+      expect(command).toBe(`/${skill}`);
+      expect(existsSync(path.join(process.cwd(), '.claude', 'skills', skill, 'SKILL.md')), skill).toBe(true);
+    }
+  });
+
+  it('is linked from the footer, and from the card of this very site only', async () => {
+    vi.mocked(listProjects).mockResolvedValue([{ ...PROJECT, githubUrl: REPO_URL }, { ...PROJECT, id: 8, title: 'Autre', githubUrl: 'https://github.com/x/autre' }]);
+    render(await ProjectsPage());
+    expect(screen.getAllByRole('link', { name: "Comment je l'ai construit avec l'IA" }).map((link) => link.getAttribute('href'))).toEqual(['/ia']);
+    expect(within(screen.getByRole('navigation', { name: 'Liens du pied de page' })).getByRole('link', { name: "Travailler avec l'IA" })).toHaveAttribute('href', '/ia');
+  });
+
+  it('recognizes the repository whatever the case or the ending', () => {
+    expect(['https://github.com/bnachate/portfolio/', `${REPO_URL}.git`, REPO_URL].every(isThisSite)).toBe(true);
+    expect([null, '', 'https://github.com/Bnachate', `${REPO_URL}-2`].some(isThisSite)).toBe(false);
   });
 });
 
