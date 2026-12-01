@@ -1,14 +1,17 @@
 /**
- * Content of /ia: how this site was built with an AI assistant, in the owner's own way of writing.
+ * AI section of the portfolio project on /projets: how this site was built with an AI assistant, in the owner's own way of writing.
  * The repository is public, so every statement must stay checkable there: only list skills that
  * were really used on the project.
  */
 
 export const REPO_URL = "https://github.com/Bnachate/Portfolio";
 
-/** True for the project that is this very site (its card links to /ia). */
+/** True for the project that is this very site (its card shows the AI section). */
 export const isThisSite = (githubUrl: string | null): boolean =>
   githubUrl?.trim().toLowerCase().replace(/(\.git)?\/*$/, "") === REPO_URL.toLowerCase();
+
+/** Anchor of the section: /ia, where it was first published, redirects there (next.config.ts). */
+export const AI_SECTION_ID = "travailler-avec-l-ia";
 
 export const AI_LEAD: string = "Ma façon de travailler avec l'IA sur ce projet, que ce soit au niveau du workflow ou technique.";
 

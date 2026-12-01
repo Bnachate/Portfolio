@@ -16,8 +16,7 @@ import SkillsPage from '@/app/competences/page';
 import ContactPage from '@/app/contact/page';
 import LegalNoticePage from '@/app/mentions-legales/page';
 import NotFound from '@/app/not-found';
-import AiPage from '@/app/ia/page';
-import { AI_STEPS, REPO_URL, isThisSite } from '@/app/config/ai';
+import { AI_SECTION_ID, AI_STEPS, REPO_URL, isThisSite } from '@/app/config/ai';
 import sitemap from '@/app/sitemap';
 import { getPublicHero } from '@/server/services/hero';
 import { findProject, listProjects } from '@/server/services/projects';
@@ -177,7 +176,7 @@ describe('SiteHeader', () => {
     render(<SiteHeader current="experience" />);
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
     const hrefs = within(nav).getAllByRole('link').map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/', '/projets', '/experience', '/competences', '/ia', '/contact', '/admin', '/CV_Brahim_Nachate_Developpeur_Full-Stack.pdf']);
+    expect(hrefs).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/admin', '/CV_Brahim_Nachate_Developpeur_Full-Stack.pdf']);
     expect(within(nav).getByRole('link', { name: 'Expérience' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Accueil' })).not.toHaveAttribute('aria-current');
   });
@@ -364,7 +363,7 @@ describe('sitemap', () => {
     const urls = async () => (await sitemap()).map((entry) => new URL(entry.url).pathname);
     expect(await urls()).toContain('/projets/7');
     flags.caseStudies = false;
-    expect(await urls()).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/ia', '/mentions-legales', '/experience/weborama']);
+    expect(await urls()).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/mentions-legales', '/experience/weborama']);
   });
 
   it('dates each page with the latest change of what it shows', async () => {
@@ -387,7 +386,7 @@ describe('sitemap', () => {
     vi.mocked(getProjectDates).mockRejectedValueOnce(new Error('down'));
     vi.mocked(getEmployerDates).mockRejectedValueOnce(new Error('down'));
     const entries = await sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/ia', '/mentions-legales']);
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(['/', '/projets', '/experience', '/competences', '/contact', '/mentions-legales']);
     expect(entries.every((e) => e.lastModified === undefined)).toBe(true);
   });
 });
@@ -508,11 +507,14 @@ describe('Contact page', () => {
   });
 });
 
-describe('AI page', () => {
+describe('AI section of the portfolio project', () => {
+  const thisSite = { ...PROJECT, githubUrl: REPO_URL };
+
   it('lists each step with its command, linked to its source for the skills of the repository', async () => {
-    const { container } = render(await AiPage());
-    expect(screen.getByRole('heading', { level: 1, name: "Travailler avec l'IA" })).toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: 'Navigation principale' })).getByRole('link', { name: 'IA' })).toHaveAttribute('aria-current', 'page');
+    vi.mocked(listProjects).mockResolvedValue([thisSite]);
+    const { container } = render(await ProjectsPage());
+    const section = screen.getByRole('region', { name: "Travailler avec l'IA" });
+    expect(within(section).getByRole('heading', { level: 3, name: "Travailler avec l'IA" })).toBeInTheDocument();
     const rows = within(screen.getByRole('list', { name: 'Skills utilisées' })).getAllByRole('listitem');
     expect(rows).toHaveLength(AI_STEPS.length);
     AI_STEPS.forEach(({ need, command, skill, text }, i) => {
@@ -533,11 +535,21 @@ describe('AI page', () => {
     }
   });
 
-  it('is linked from the footer, and from the card of this very site only', async () => {
-    vi.mocked(listProjects).mockResolvedValue([{ ...PROJECT, githubUrl: REPO_URL }, { ...PROJECT, id: 8, title: 'Autre', githubUrl: 'https://github.com/x/autre' }]);
+  it('shows under this very site only, and nowhere in the menu or the footer', async () => {
+    vi.mocked(listProjects).mockResolvedValue([thisSite, { ...PROJECT, id: 8, title: 'Autre', githubUrl: 'https://github.com/x/autre' }]);
     render(await ProjectsPage());
-    expect(screen.getAllByRole('link', { name: "Comment je l'ai construit avec l'IA" }).map((link) => link.getAttribute('href'))).toEqual(['/ia']);
-    expect(within(screen.getByRole('navigation', { name: 'Liens du pied de page' })).getByRole('link', { name: "Travailler avec l'IA" })).toHaveAttribute('href', '/ia');
+    const sections = screen.getAllByRole('region', { name: "Travailler avec l'IA" });
+    expect(sections).toHaveLength(1);
+    expect(sections[0]!.closest('article')).toContainElement(screen.getByRole('heading', { level: 2, name: PROJECT.title }));
+    expect(sections[0]).toHaveAttribute('id', AI_SECTION_ID);
+    for (const name of ['Navigation principale', 'Liens du pied de page']) {
+      expect(within(screen.getByRole('navigation', { name })).queryByRole('link', { name: /IA/ })).toBeNull();
+    }
+  });
+
+  it('the old /ia address leads to the section', async () => {
+    const { default: nextConfig } = await import('@/next.config');
+    expect(await nextConfig.redirects!()).toEqual([{ source: '/ia', destination: `/projets#${AI_SECTION_ID}`, permanent: false }]);
   });
 
   it('recognizes the repository whatever the case or the ending', () => {

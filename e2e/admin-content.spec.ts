@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_STATE, confirmDeletion } from './fixtures';
 
@@ -151,6 +152,27 @@ test.describe('Admin - projects', () => {
     // Gone from the public site too
     await page.goto('/projets');
     await expect(page.getByRole('heading', { name: 'Projet E2E' })).toHaveCount(0);
+  });
+
+  test('the project whose GitHub URL is this repository shows the AI section, accessible and readable on a phone (V16)', async ({ page }) => {
+    const created = await page.request.post('/api/projects', {
+      data: { title: 'Ce portfolio', description: 'Ce site', projectImageUrl: 'http://localhost:3100/icon', githubUrl: 'https://github.com/Bnachate/Portfolio' },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = (await created.json()).data;
+    try {
+      await page.goto('/ia');
+      const section = page.getByRole('article').filter({ hasText: 'Ce portfolio' }).getByRole('region', { name: "Travailler avec l'IA" });
+      await expect(section).toBeInViewport();
+      await expect(section.getByRole('list', { name: 'Skills utilisées' }).getByRole('listitem')).toHaveCount(8);
+      await expect(section.getByRole('link', { name: '/implement-feature' })).toHaveAttribute('target', '_blank');
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(violations.map((v) => v.id)).toEqual([]);
+      await page.setViewportSize({ width: 320, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    } finally {
+      expect((await page.request.delete(`/api/projects/${id}`)).status()).toBe(200);
+    }
   });
 
   test('a form left open in another tab cannot overwrite a newer save (P8)', async ({ page, context }) => {
