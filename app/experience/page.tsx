@@ -40,9 +40,8 @@ export default async function ExperiencePage(): Promise<JSX.Element> {
                 const current = employer.endDate === null;
                 return (
                   <li key={employer.id} className="flex min-w-0 flex-[1_1_320px]">
-                    <TileLink href={`/experience/${employer.slug}`} className="group flex min-h-[300px] w-full flex-col justify-between gap-8 p-8">
-                      <span className="flex flex-col gap-3.5">
-                        <CompanyLogo name={employer.name} logoUrl={employer.logoUrl} className="mb-2" />
+                    <TileLink href={`/experience/${employer.slug}`} className="group flex min-h-[300px] w-full flex-col justify-between gap-8 p-7">
+                      <span className="@container flex flex-col gap-3.5">
                         {/* One line, always the same height: every company name starts at the same level */}
                         <span className="flex min-h-7 items-center gap-2">
                           {employer.sector && <TruncatedTag name={employer.sector} />}
@@ -52,7 +51,11 @@ export default async function ExperiencePage(): Promise<JSX.Element> {
                             </span>
                           )}
                         </span>
-                        <h2 className="font-display text-[clamp(34px,4vw,44px)] font-bold leading-[1.02] tracking-[-0.025em]">{employer.name}</h2>
+                        {/* The name shrinks with the card (100cqi), so the longest one stays on one line next to the logo */}
+                        <span className="flex items-center gap-3">
+                          <CompanyLogo name={employer.name} logoUrl={employer.logoUrl} />
+                          <h2 className="min-w-0 font-display text-[clamp(26px,calc((100cqi-60px)/6.4),38px)] font-bold leading-[1.02] tracking-[-0.025em]">{employer.name}</h2>
+                        </span>
                         <span className="font-mono text-[15px] text-slate transition-colors duration-150 group-hover:text-on-ink-soft">
                           {formatPeriod(employer.startDate, employer.endDate)} · {formatDuration(employer.startDate, employer.endDate)}
                         </span>
