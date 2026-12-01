@@ -165,6 +165,14 @@ test.describe('Public site (visitor)', () => {
         expect(Math.abs(logo.y + logo.height / 2 - (title.y + title.height / 2)), `${name} at ${width}px`).toBeLessThan(2);
         // One line of text (line height is about the font size), so no taller than the logo
         expect(title.height, `${name} at ${width}px`).toBeLessThanOrEqual(logo.height);
+        // ...with room to spare: text is wider on some systems, a tight fit here wraps there
+        const spare = await heading.evaluate((h) => {
+          const range = document.createRange();
+          range.selectNodeContents(h);
+          const text = range.getBoundingClientRect();
+          return (h.parentElement!.getBoundingClientRect().right - text.right) / text.width;
+        });
+        expect(spare, `${name} at ${width}px`).toBeGreaterThan(0.03);
       }
     }
 
