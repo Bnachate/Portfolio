@@ -51,6 +51,8 @@ describe('AdminDashboard (read-only visitor)', () => {
     expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute('href', '/auth/login');
     expect(screen.getByRole('link', { name: 'Voir le site' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('button', { name: /déconnexion/i })).not.toBeInTheDocument();
+    // The draft offer page is the admin's secret
+    expect(screen.queryByRole('link', { name: /Offre/ })).not.toBeInTheDocument();
 
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
     expect(tabs).toEqual(['Expériences', 'Entreprises', 'Projets', 'Tags', 'Domaines', 'Hero']);
@@ -66,6 +68,7 @@ describe('AdminDashboard (admin)', () => {
     render(<AdminDashboard readOnly={false} />);
 
     expect(screen.queryByText(/Mode lecture seule/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Offre (brouillon)' })).toHaveAttribute('href', '/offre');
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Expériences', 'Entreprises', 'Messages', 'Projets', 'Tags', 'Domaines', 'Hero']);
 
     await user.click(screen.getByRole('tab', { name: 'Messages' }));
