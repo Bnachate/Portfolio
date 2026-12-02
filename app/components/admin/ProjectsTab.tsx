@@ -298,7 +298,7 @@ export function ProjectsTab(): JSX.Element {
                   )}
                 </TableCell>
                 <TableCell>
-                  <ImageWithFallback src={project.projectImageUrl} alt={`Capture de ${project.title}`} className="h-12 w-20 rounded border border-line bg-mist object-cover" />
+                  <ImageWithFallback src={project.projectImageUrl} alt={`Capture de ${project.title}`} width={160} height={96} sizes="80px" className="h-12 w-20 rounded border border-line bg-mist object-cover" />
                 </TableCell>
                 <TableCell>
                   <TagList names={project.tags.map((tag: Tag) => tag.name)} label={`Tags de ${project.title}`} variant="compact" limit={VISIBLE_TAGS} className="gap-1.5" />

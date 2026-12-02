@@ -8,6 +8,15 @@ import * as experiencesService from '@/app/services/admin/experiences.service';
 import * as contactsService from '@/app/services/admin/contacts.service';
 import { logout } from '@/app/services/auth.service';
 import type { ContactMessage } from '@/app/types/api';
+import apiClient from '@/app/config/api.config';
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+
+// Runs the API client's error interceptor as if a request answered 401
+type Rejected = (error: AxiosError) => Promise<never>;
+const expireSession = () =>
+  (apiClient.interceptors.response as unknown as { handlers: { rejected: Rejected }[] }).handlers[0]!.rejected(
+    new AxiosError('Request failed', '401', { url: '/tags' } as InternalAxiosRequestConfig, undefined, { status: 401, data: {} } as AxiosResponse),
+  );
 
 vi.mock('@/app/services/admin/experiences.service', () => ({
   getExperiences: vi.fn(),
@@ -96,5 +105,27 @@ describe('AdminDashboard (admin)', () => {
     await user.click(screen.getByRole('button', { name: /déconnexion/i }));
     expect(logout).toHaveBeenCalled();
     expect(routerMock.push).toHaveBeenCalledWith('/');
+  });
+
+  it('goes back to the login page when an API call says the session expired, and stops listening once closed', async () => {
+    routerMock.replace.mockClear();
+    const { unmount } = render(<AdminDashboard readOnly={false} />);
+
+    await expect(expireSession()).rejects.toBeInstanceOf(AxiosError);
+    expect(routerMock.replace).toHaveBeenCalledWith('/auth/login');
+
+    unmount();
+    routerMock.replace.mockClear();
+    await expect(expireSession()).rejects.toBeInstanceOf(AxiosError);
+    expect(routerMock.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdminDashboard (session expiry, read-only)', () => {
+  it('never redirects a visitor', async () => {
+    routerMock.replace.mockClear();
+    render(<AdminDashboard readOnly />);
+    await expect(expireSession()).rejects.toBeInstanceOf(AxiosError);
+    expect(routerMock.replace).not.toHaveBeenCalled();
   });
 });

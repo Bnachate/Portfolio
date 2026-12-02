@@ -49,6 +49,9 @@ export default async function ProjectsPage(): Promise<JSX.Element> {
                     <ImageWithFallback
                       src={project.projectImageUrl}
                       alt={`Capture d'écran de ${project.title}`}
+                      width={2240}
+                      height={1120}
+                      sizes="(min-width: 1240px) 1120px, 100vw"
                       className="aspect-[2/1] w-full rounded-2xl border border-line bg-mist object-cover"
                     />
                     {/* Left: the essentials (title, summary, stack, links); right: the technical details, one row each */}

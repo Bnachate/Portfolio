@@ -16,6 +16,7 @@ import { TagsTab } from "../components/admin/TagsTab";
 import { SkillDomainsTab } from "../components/admin/SkillDomainsTab";
 import { logout } from "../services/auth.service";
 import { getContacts } from "../services/admin/contacts.service";
+import { onSessionExpired } from "../config/api.config";
 import { ReadOnlyProvider } from "./ReadOnlyContext";
 import type { JSX } from "react";
 import type { ContactMessage } from "@/app/types/api";
@@ -36,6 +37,13 @@ export function AdminDashboard({ readOnly }: { readOnly: boolean }): JSX.Element
       .catch(() => {});
   }, [readOnly]);
   const handleUnreadCount = useCallback((count: number) => setUnreadCount(count), []);
+
+  // Session expired while editing (any API call answering 401): back to the login page
+  useEffect(() => {
+    if (readOnly) return;
+    onSessionExpired((): void => router.replace("/auth/login"));
+    return (): void => onSessionExpired(null);
+  }, [readOnly, router]);
 
   const handleLogout = async (): Promise<void> => {
     setIsLoggingOut(true);

@@ -124,6 +124,10 @@ export default async function ProjectPage({ params }: Props): Promise<JSX.Elemen
           <ImageWithFallback
             src={project.projectImageUrl}
             alt={`Capture d'écran de ${project.title}`}
+            width={2240}
+            height={1120}
+            sizes="(min-width: 1240px) 1120px, 100vw"
+            priority
             className="aspect-[2/1] max-h-[520px] w-full rounded-2xl border border-line bg-mist object-cover"
           />
         </Section>
