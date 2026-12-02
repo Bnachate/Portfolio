@@ -36,6 +36,14 @@ Levels: API (Vitest + route handlers), Unit, UI (Testing Library, `tests/ui/`), 
 | C6 | The admin gets an email notification (Resend), failures never break the form | Unit | `tests/notifications.test.ts` | ✅ |
 | C7 | Messages older than 12 months are deleted whenever messages are listed or a new one arrives; newer ones are kept | API | `tests/retention.test.ts` | ✅ |
 
+## Freelance offer page (/offre)
+
+| ID | Use case | Level | Test | Status |
+|---|---|---|---|---|
+| O1 | While `OFFER_PUBLIC` is false, /offre answers 404 to visitors (the hero is not even read), and it is in no navigation, footer, sitemap or read-only admin link | UI, E2E | `tests/ui/offer-page.test.tsx`, `tests/ui/admin-dashboard.test.tsx`, `e2e/offer.spec.ts` | ✅ |
+| O2 | The logged-in admin opens it from the "Offre (brouillon)" header button: draft banner, title, deliverables, the 5-step client journey, price (1 500 €, 30 % deposit), both calls to action to /contact, `noindex`, no email or phone, zero axe violations | UI, E2E | `tests/ui/offer-page.test.tsx`, `tests/ui/admin-dashboard.test.tsx`, `e2e/offer.spec.ts` | ✅ |
+| O3 | Once `OFFER_PUBLIC` is true, visitors see it without the draft banner and without a session check | UI | `tests/ui/offer-page.test.tsx` | ✅ |
+
 ## Read-only admin (visitor)
 
 | ID | Use case | Level | Test | Status |

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, LogIn, FolderKanban, Briefcase, Building2, Mail, Home, Tags, Eye, Layers } from "lucide-react";
+import { LogOut, LogIn, FolderKanban, Briefcase, BriefcaseBusiness, Building2, Mail, Home, Tags, Eye, Layers } from "lucide-react";
+import { OFFER_PATH, OFFER_PUBLIC } from "@/app/config/offer";
 import { Button, ButtonLink } from "../components/common/Button";
 import { LogoMark } from "../components/common/LogoMark";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/common/tabs";
@@ -65,6 +66,13 @@ export function AdminDashboard({ readOnly }: { readOnly: boolean }): JSX.Element
                 <Home size={20} aria-hidden="true" />
                 Voir le site
               </ButtonLink>
+              {/* The offer page is a draft only the admin can open (see app/config/offer.ts) */}
+              {!readOnly && !OFFER_PUBLIC && (
+                <ButtonLink href={OFFER_PATH} variant="ghostOnInk" className="px-4">
+                  <BriefcaseBusiness size={20} aria-hidden="true" />
+                  Offre (brouillon)
+                </ButtonLink>
+              )}
               {readOnly ? (
                 <ButtonLink href="/auth/login" variant="outlineOnInk" className="px-4">
                   <LogIn size={20} aria-hidden="true" />
