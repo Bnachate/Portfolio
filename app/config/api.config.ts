@@ -12,14 +12,25 @@ const apiClient = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+/**
+ * What to do when the admin session expires. The admin panel registers a Next.js router
+ * navigation to the login page (see AdminDashboard): this module is not a component and
+ * cannot use the router itself. Nothing is registered elsewhere, so other pages never move.
+ */
+let sessionExpiredHandler: (() => void) | null = null;
+
+export function onSessionExpired(handler: (() => void) | null): void {
+  sessionExpiredHandler = handler;
+}
+
 // Session expired while using the admin: send the user back to the login page.
 // Auth routes are excluded so a wrong password shows its error instead of reloading the page.
 apiClient.interceptors.response.use(
   (response: AxiosResponse<unknown>) => response,
   (error: AxiosError) => {
     const isAuthRoute = error.config?.url?.startsWith('/auth/');
-    if (error.response?.status === 401 && !isAuthRoute && typeof window !== 'undefined') {
-      window.location.href = '/auth/login';
+    if (error.response?.status === 401 && !isAuthRoute) {
+      sessionExpiredHandler?.();
     }
     return Promise.reject(error);
   },

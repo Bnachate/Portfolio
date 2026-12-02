@@ -6,7 +6,7 @@ import { Mail, Pencil } from 'lucide-react';
 import { AppLink, TextLink } from '@/app/components/common/AppLink';
 import { Button, ButtonLink } from '@/app/components/common/Button';
 import { ErrorBanner } from '@/app/components/common/ErrorBanner';
-import { ImageWithFallback } from '@/app/components/common/ImageWithFallback';
+import { ImageWithFallback, isOptimizable } from '@/app/components/common/ImageWithFallback';
 import { Field } from '@/app/components/common/Field';
 import { IconButton } from '@/app/components/common/IconButton';
 import { Input } from '@/app/components/common/input';
@@ -190,11 +190,36 @@ describe('Tag and TagList', () => {
 
 describe('ImageWithFallback', () => {
   it('shows a placeholder when the image fails, and tries again when the URL changes', () => {
-    const { rerender } = render(<ImageWithFallback src="https://example.com/broken.png" alt="Capture de Portfolio" />);
+    const { rerender } = render(<ImageWithFallback src="https://example.com/broken.png" alt="Capture de Portfolio" width={160} height={96} />);
     fireEvent.error(screen.getByRole('img', { name: 'Capture de Portfolio' }));
-    expect(screen.getByRole('img', { name: 'Capture de Portfolio (image indisponible)' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Capture de Portfolio (image indisponible)' })).toHaveAttribute('data-original-url', 'https://example.com/broken.png');
 
-    rerender(<ImageWithFallback src="https://example.com/fixed.png" alt="Capture de Portfolio" />);
+    rerender(<ImageWithFallback src="https://example.com/fixed.png" alt="Capture de Portfolio" width={160} height={96} />);
     expect(screen.getByRole('img', { name: 'Capture de Portfolio' })).toHaveAttribute('src', 'https://example.com/fixed.png');
+  });
+
+  it('loads other sites as they are, and optimizes only the paths of this site', () => {
+    render(
+      <>
+        <ImageWithFallback src="https://example.com/shot.png" alt="Externe" width={160} height={96} />
+        <ImageWithFallback src="/projects/portfolio.jpg" alt="Locale" width={160} height={96} />
+      </>,
+    );
+    expect(screen.getByRole('img', { name: 'Externe' })).toHaveAttribute('src', 'https://example.com/shot.png');
+    expect(screen.getByRole('img', { name: 'Locale' }).getAttribute('src')).toMatch(/\/_next\/image\?url=%2Fprojects%2Fportfolio\.jpg/);
+  });
+
+  it('shows the placeholder right away when there is no URL', () => {
+    render(<ImageWithFallback src="" alt="Capture de Vide" width={160} height={96} />);
+    expect(screen.getByRole('img', { name: 'Capture de Vide (image indisponible)' })).toBeInTheDocument();
+  });
+});
+
+describe('isOptimizable', () => {
+  it('accepts paths of this site only, never protocol-relative or backslash tricks', () => {
+    expect(isOptimizable('/projects/portfolio.jpg')).toBe(true);
+    expect(isOptimizable('https://brahimnachate.fr/projects/portfolio.jpg')).toBe(false);
+    expect(isOptimizable('//evil.example/x.png')).toBe(false);
+    expect(isOptimizable('/\\evil.example/x.png')).toBe(false);
   });
 });

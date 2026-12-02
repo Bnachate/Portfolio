@@ -1,27 +1,59 @@
 "use client";
-import React, { useState } from 'react'
-import type { JSX } from 'react';
+import Image from "next/image";
+import { useState } from "react";
+import { cn } from "./utils";
+import type { JSX } from "react";
 
-const ERROR_IMG_SRC =
-  'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODgiIGhlaWdodD0iODgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBvcGFjaXR5PSIuMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIzLjciPjxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxwYXRoIGQ9Im0xNiA1OCAxNi0xOCAzMiAzMiIvPjxjaXJjbGUgY3g9IjUzIiBjeT0iMzUiIHI9IjciLz48L3N2Zz4KCg=='
+export type ImageWithFallbackProps = {
+  src: string;
+  alt: string;
+  className?: string;
+  /** Intrinsic size in pixels: it gives the ratio and reserves the space; CSS classes set the displayed size. */
+  width: number;
+  height: number;
+  /** Displayed width (`sizes` attribute), used to pick the right file of an optimized image. */
+  sizes?: string;
+  /** Loads the image right away instead of lazily: for the main image above the fold. */
+  priority?: boolean;
+};
 
-export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElement>): JSX.Element {
+/**
+ * Only paths of this site (`/projects/x.jpg`) go through the Next.js image optimizer. Admin URLs may
+ * point to any https host, and allowing them all in `images.remotePatterns` would turn the
+ * optimizer into an open image proxy: those are loaded as they are.
+ */
+export function isOptimizable(src: string): boolean {
+  return src.startsWith("/") && !src.startsWith("//") && !src.startsWith("/\\");
+}
+
+/** Image that shows a placeholder when it fails to load, and tries again when its URL changes. */
+export function ImageWithFallback({ src, alt, className, width, height, sizes, priority = false }: ImageWithFallbackProps): JSX.Element {
   // The source that failed: a new `src` (URL fixed in the admin) is tried again
-  const [failedSrc, setFailedSrc] = useState<typeof props.src>(undefined)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  const { src, alt, style, className, ...rest } = props
-  const didError = failedSrc !== undefined && failedSrc === src
-
-  return didError ? (
-    <div
-      className={`inline-block overflow-hidden bg-mist text-center align-middle ${className ?? ''}`}
-      style={style}
-    >
-      <div className="flex items-center justify-center w-full h-full">
-        <img src={ERROR_IMG_SRC} alt={alt ? `${alt} (image indisponible)` : "Image indisponible"} className="max-h-full max-w-full" {...rest} data-original-url={src} />
+  if (!src || failedSrc === src) {
+    return (
+      <div role="img" aria-label={`${alt} (image indisponible)`} data-original-url={src} className={cn("flex items-center justify-center overflow-hidden bg-mist", className)}>
+        <svg width="88" height="88" viewBox="0 0 88 88" fill="none" stroke="currentColor" strokeWidth="3.7" strokeLinejoin="round" className="max-h-full max-w-full text-slate opacity-60" aria-hidden="true">
+          <rect x="16" y="16" width="56" height="56" rx="6" />
+          <path d="m16 58 16-18 32 32" />
+          <circle cx="53" cy="35" r="7" />
+        </svg>
       </div>
-    </div>
-  ) : (
-    <img src={src} alt={alt} className={className} style={style} {...rest} onError={() => setFailedSrc(src)} />
-  )
+    );
+  }
+
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      sizes={sizes}
+      priority={priority}
+      unoptimized={!isOptimizable(src)}
+      className={className}
+      onError={() => setFailedSrc(src)}
+    />
+  );
 }
