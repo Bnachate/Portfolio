@@ -37,7 +37,12 @@ The admin modal has these fields (limits come from `server/validation.ts`):
 | Ce que j'ai fait | `achievements` | 5000 chars | one achievement per line, no bullet character |
 | Résultats | `results` | 5000 chars | 1 short paragraph |
 
-Write in French, first person, positive and direct, as in IDENTITY.md "Ma façon d'écrire": concrete actions and technologies, qualities shown through facts (porter un projet, force de proposition, sens de l'adaptation) rather than claimed. Keep each text short: a recruiter skims.
+Write in French, in Brahim's voice:
+- first person, direct and positive, rather long sentences that put qualities forward;
+- words that sound like him: dynamique, force de proposition, porter un projet, sens de l'adaptation, esprit d'équipe, bonne relation professionnelle, humble, capable de me remettre en question;
+- qualities shown through concrete actions and technologies, not just claimed.
+
+Keep each text short: a recruiter skims.
 
 ## 4. Humanize
 

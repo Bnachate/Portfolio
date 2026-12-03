@@ -191,7 +191,7 @@ export function CompaniesTab(): JSX.Element {
             </DialogHeader>
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
               <ErrorBanner message={formError} />
-              <Field id="company-name" label="Nom" hint="Le renommer change l'adresse de sa page et le nom affiché sur ses postes.">
+              <Field id="company-name" label="Nom" hint="Le renommer change le nom affiché sur ses postes ; l'adresse de sa page reste la même.">
                 <Input id="company-name" value={form.name} onChange={update("name")} maxLength={200} required />
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
