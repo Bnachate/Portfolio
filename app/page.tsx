@@ -68,7 +68,7 @@ export default async function Home(): Promise<JSX.Element> {
             </div>
 
             <div className="flex w-full min-w-0 max-w-[340px] flex-[0_1_340px] flex-col gap-5">
-              {/* eslint-disable-next-line @next/next/no-img-element -- static profile photo, already small (680 x 850, white background) */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- static profile photo, already small (400 x 400, cropped to 4:5 by object-cover) */}
               <img
                 src="/my_photo.jpeg"
                 alt="Photo de profil de Brahim Nachate"
