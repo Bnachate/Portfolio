@@ -1,6 +1,6 @@
 ---
 name: api-resource
-description: Add a new API resource (entity with CRUD routes) to this Next.js project following its conventions - zod schemas, Drizzle service, route handlers with admin guard, front-end axios service, read-only aware admin tab and API tests. Use when a feature introduces a new entity exposed through /api.
+description: Add a new API resource (entity with CRUD routes) to this Next.js project following its conventions - zod schemas, Drizzle service, route handlers with admin guard, front-end fetch service, read-only aware admin tab and API tests. Use when a feature introduces a new entity exposed through /api.
 ---
 
 # New API resource
@@ -22,7 +22,7 @@ Example name below: `certification`. Mirror an existing resource (`tags` or `exp
 ## Front end
 
 5. **Types** in `app/types/api.ts`.
-6. **Service** `app/services/admin/certifications.service.ts` with `apiClient` and `unwrap<T>()`, same shape as `tags.service.ts`.
+6. **Service** `app/services/admin/certifications.service.ts` with `api.get<T>()` / `api.post<T>()`... from `app/config/api.config.ts`, same shape as `tags.service.ts`.
 7. **Admin tab** `app/components/admin/CertificationsTab.tsx`, registered in `app/admin/AdminDashboard.tsx` (trigger + content, adjust the grid columns for both modes). It must call `useReadOnly()` and hide create / edit / delete controls when true. Errors shown with `ErrorBanner` and `getErrorMessage()`.
 8. **Public display** if needed: server component fed from `app/page.tsx` via the service.
 

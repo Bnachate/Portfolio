@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { ApiError } from '@/app/config/api.config';
 import { TagsTab } from '@/app/components/admin/TagsTab';
 import { ReadOnlyProvider } from '@/app/admin/ReadOnlyContext';
 import * as tagsService from '@/app/services/admin/tags.service';
@@ -74,7 +74,7 @@ describe('TagsTab (admin)', () => {
 
   it('shows the API error for a duplicate tag', async () => {
     service.createTag.mockRejectedValue(
-      new AxiosError('Conflict', '409', undefined, undefined, { status: 409, data: { message: 'Ce tag existe déjà' } } as AxiosResponse),
+      new ApiError(409, 'Ce tag existe déjà'),
     );
     const user = userEvent.setup();
     await renderTab();

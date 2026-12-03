@@ -2,20 +2,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { ApiError } from '@/app/config/api.config';
 import { AiSection } from '@/app/components/site/AiSection';
 import { ProjectsTab } from '@/app/components/admin/ProjectsTab';
 import { ReadOnlyProvider } from '@/app/admin/ReadOnlyContext';
 import * as aiService from '@/app/services/admin/project-ai.service';
 import * as projectsService from '@/app/services/admin/projects.service';
-import * as experiencesService from '@/app/services/admin/experiences.service';
+import * as tagsService from '@/app/services/admin/tags.service';
 import type { Project, ProjectAi } from '@/app/types/api';
 
 vi.mock('@/app/services/admin/project-ai.service', () => ({ getProjectAi: vi.fn(), saveProjectAi: vi.fn() }));
 vi.mock('@/app/services/admin/projects.service', () => ({
   getProjects: vi.fn(), createProject: vi.fn(), updateProject: vi.fn(), deleteProject: vi.fn(), reorderProjects: vi.fn(),
 }));
-vi.mock('@/app/services/admin/experiences.service', () => ({ getTags: vi.fn(), createTag: vi.fn() }));
+vi.mock('@/app/services/admin/tags.service', () => ({ getTags: vi.fn(), createTag: vi.fn() }));
 const ai = vi.mocked(aiService);
 
 const XSS = '<img src=x onerror="alert(1)">';
@@ -81,13 +81,13 @@ describe('AiSection (public)', () => {
 
 describe('IA tab of the project dialog (admin)', () => {
   const proj = vi.mocked(projectsService);
-  const conflict = (message: string) => new AxiosError('Conflict', '409', undefined, undefined, { status: 409, data: { message } } as AxiosResponse);
+  const conflict = (message: string) => new ApiError(409, message);
 
   beforeEach(() => {
     proj.getProjects.mockReset().mockResolvedValue([{ ...PROJECT }]);
     proj.createProject.mockReset();
     proj.updateProject.mockReset();
-    vi.mocked(experiencesService.getTags).mockResolvedValue([]);
+    vi.mocked(tagsService.getTags).mockResolvedValue([]);
     ai.getProjectAi.mockReset().mockResolvedValue({ ...AI });
     ai.saveProjectAi.mockReset().mockImplementation(async (projectId, payload) => ({ ...payload, projectId, updatedAt: '2026-12-02T10:00:00.000Z' }));
   });
@@ -203,7 +203,7 @@ describe('IA tab of the project dialog (admin)', () => {
   it('a section refused after the project was created is retried without creating the project twice', async () => {
     proj.createProject.mockResolvedValue({ ...PROJECT, id: 12, title: 'Neuf', description: 'D', projectImageUrl: 'https://example.com/n.png', position: 0 });
     proj.updateProject.mockResolvedValue({ ...PROJECT, id: 12 });
-    ai.saveProjectAi.mockRejectedValueOnce(new AxiosError('Bad', '400', undefined, undefined, { status: 400, data: { message: 'guidelinesUrl: URL http(s) invalide' } } as AxiosResponse));
+    ai.saveProjectAi.mockRejectedValueOnce(new ApiError(400, 'guidelinesUrl: URL http(s) invalide'));
     const { user, dialog, tab, save } = await openAiTab('Nouveau projet');
     await user.type(within(dialog).getByLabelText('Introduction'), 'Bonjour');
     await user.click(tab('Projet'));

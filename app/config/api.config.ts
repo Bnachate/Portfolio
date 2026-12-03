@@ -1,16 +1,15 @@
-import axios, { AxiosError } from 'axios';
-import type { AxiosResponse } from 'axios';
-
 /**
- * Axios client for our own Next.js API (same origin, so the HttpOnly
- * session cookie is sent automatically).
- * Every route answers `{ data }` on success and `{ message }` on error.
+ * Client for our own Next.js API (same origin, so the HttpOnly session cookie is sent automatically).
+ * Every route answers `{ data }` on success and `{ message }` on error: calls resolve to `data`
+ * and reject with an `ApiError`.
  */
-const apiClient = axios.create({
-  baseURL: '/api',
-  timeout: 10000,
-  headers: { 'Content-Type': 'application/json' },
-});
+
+/** An error answer of the API (`status` is the HTTP status, `message` its French message). */
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
 
 /**
  * What to do when the admin session expires. The admin panel registers a Next.js router
@@ -23,36 +22,38 @@ export function onSessionExpired(handler: (() => void) | null): void {
   sessionExpiredHandler = handler;
 }
 
-// Session expired while using the admin: send the user back to the login page.
-// Auth routes are excluded so a wrong password shows its error instead of reloading the page.
-apiClient.interceptors.response.use(
-  (response: AxiosResponse<unknown>) => response,
-  (error: AxiosError) => {
-    const isAuthRoute = error.config?.url?.startsWith('/auth/');
-    if (error.response?.status === 401 && !isAuthRoute) {
-      sessionExpiredHandler?.();
-    }
-    return Promise.reject(error);
-  },
-);
-
-/** Extracts the API error message, with a fallback. */
-export function getErrorMessage(error: unknown, fallback: string = 'Une erreur est survenue'): string {
-  if (axios.isAxiosError<{ message?: string }>(error)) {
-    return error.response?.data?.message ?? fallback;
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  });
+  // An answer that is not JSON (e.g. a proxy error page) still reads as an error with no message
+  const json = (await response.json().catch(() => null)) as { data?: T; message?: string } | null;
+  if (!response.ok) {
+    // Session expired while using the admin: back to the login page.
+    // Auth routes are excluded so a wrong password shows its error instead.
+    if (response.status === 401 && !path.startsWith('/auth/')) sessionExpiredHandler?.();
+    throw new ApiError(response.status, json?.message ?? '');
   }
-  return fallback;
+  return json?.data as T;
+}
+
+export const api = {
+  get: <T>(path: string): Promise<T> => request<T>('GET', path),
+  post: <T>(path: string, body?: unknown): Promise<T> => request<T>('POST', path, body),
+  put: <T>(path: string, body: unknown): Promise<T> => request<T>('PUT', path, body),
+  patch: <T>(path: string, body: unknown): Promise<T> => request<T>('PATCH', path, body),
+  delete: (path: string): Promise<void> => request<void>('DELETE', path),
+};
+
+/** Extracts the API error message, with a fallback (network error, timeout, no message). */
+export function getErrorMessage(error: unknown, fallback: string = 'Une erreur est survenue'): string {
+  return (error instanceof ApiError && error.message) || fallback;
 }
 
 /** True when the server refused a save because the item changed since the form was opened (409). */
 export function isConflict(error: unknown): boolean {
-  return axios.isAxiosError(error) && error.response?.status === 409;
+  return error instanceof ApiError && error.status === 409;
 }
-
-/** Unwraps the `{ data }` envelope. */
-export async function unwrap<T>(request: Promise<{ data: { data: T } }>): Promise<T> {
-  const response = await request;
-  return response.data.data;
-}
-
-export default apiClient;

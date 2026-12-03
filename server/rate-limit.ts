@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, count, eq, gte, lt, or } from 'drizzle-orm';
+import { and, count, eq, gte, lt, lte, or } from 'drizzle-orm';
 import { db } from './db';
 import { onlyRow } from './db/rows';
 import { rateLimitHits } from './db/schema';
@@ -36,23 +36,24 @@ export async function rateLimit(request: Request, action: string, { limit, windo
 
   let hits: number;
   try {
+    // Record the hit first, then count the hits up to it: counting first let parallel requests
+    // all read the same count before any of them was stored, and all get through.
+    // Blocked hits are stored too, so a client that keeps hammering stays blocked.
+    const hit = onlyRow(await db.insert(rateLimitHits).values({ key }).returning({ id: rateLimitHits.id }), 'rate limit hit');
     const rows = await db
       .select({ value: count() })
       .from(rateLimitHits)
-      .where(and(eq(rateLimitHits.key, key), gte(rateLimitHits.createdAt, since)));
+      .where(and(eq(rateLimitHits.key, key), gte(rateLimitHits.createdAt, since), lte(rateLimitHits.id, hit.id)));
     hits = onlyRow(rows, 'rate limit count').value;
-    if (hits < limit) {
-      await db.insert(rateLimitHits).values({ key });
-      // Housekeeping: drop this client's expired hits, and anyone's older than a day
-      // (the longest window is an hour; /mentions-legales promises they are gone within 24 hours)
-      await db
-        .delete(rateLimitHits)
-        .where(or(and(eq(rateLimitHits.key, key), lt(rateLimitHits.createdAt, since)), lt(rateLimitHits.createdAt, new Date(Date.now() - HIT_RETENTION_MS))));
-    }
+    // Housekeeping: drop this client's expired hits, and anyone's older than a day
+    // (the longest window is an hour; /mentions-legales promises they are gone within 24 hours)
+    await db
+      .delete(rateLimitHits)
+      .where(or(and(eq(rateLimitHits.key, key), lt(rateLimitHits.createdAt, since)), lt(rateLimitHits.createdAt, new Date(Date.now() - HIT_RETENTION_MS))));
   } catch (error) {
     console.error('Rate limit check failed, letting the request through:', error);
     return;
   }
 
-  if (hits >= limit) throw new HttpError(429, 'Trop de tentatives. Merci de réessayer un peu plus tard.');
+  if (hits > limit) throw new HttpError(429, 'Trop de tentatives. Merci de réessayer un peu plus tard.');
 }

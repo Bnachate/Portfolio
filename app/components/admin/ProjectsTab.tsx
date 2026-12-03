@@ -17,7 +17,7 @@ import {
   reorderProjects,
   type ProjectPayload,
 } from "@/app/services/admin/projects.service";
-import { createTag, getTags } from "@/app/services/admin/experiences.service";
+import { createTag, getTags } from "@/app/services/admin/tags.service";
 import { getErrorMessage, isConflict } from "@/app/config/api.config";
 import { CASE_STUDIES_ENABLED } from "@/app/config/content";
 import { ProjectDialog, type ProjectDialogTab, type ProjectFormData } from "./projects-tab/modal/ProjectDialog";

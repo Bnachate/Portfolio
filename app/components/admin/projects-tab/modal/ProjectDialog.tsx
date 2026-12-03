@@ -110,10 +110,9 @@ export function ProjectDialog({
                 <Field id="projectImageUrl" label="URL de l'image">
                   <Input
                     id="projectImageUrl"
-                    type="url"
                     value={formData.projectImageUrl}
                     onChange={field("projectImageUrl")}
-                    placeholder="https://exemple.com/capture.png (1120 × 560 px idéalement)"
+                    placeholder="/projects/capture.png ou https://… (1120 × 560 px idéalement)"
                     required
                   />
                 </Field>

@@ -1,7 +1,6 @@
-import apiClient, { unwrap } from '@/app/config/api.config';
-import type { AxiosResponse } from 'axios';
+import { api } from '@/app/config/api.config';
 
 export const login = (email: string, password: string): Promise<{ id: number; email: string; name: string }> =>
-  unwrap<{ id: number; email: string; name: string }>(apiClient.post('/auth/login', { email, password }));
+  api.post<{ id: number; email: string; name: string }>('/auth/login', { email, password });
 
-export const logout = (): Promise<AxiosResponse<unknown>> => apiClient.post('/auth/logout');
+export const logout = (): Promise<null> => api.post<null>('/auth/logout');

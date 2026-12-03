@@ -77,13 +77,20 @@ describe('dangerous links are refused', () => {
     expect((await call(projects.POST, 'POST', '/api/projects', { body })).status).toBe(400);
   });
 
-  it.each(DANGEROUS_URLS)('project image %j', async (url) => {
+  // Browsers read "/\" as "//" and strip tabs / line breaks, so all of these would lead to another site
+  const OFFSITE_LINKS = ['//evil.example', '/\\evil.example', '\\\\evil.example', '/\t/evil.example', '/\n/evil.example'];
+
+  it.each([...DANGEROUS_URLS, ...OFFSITE_LINKS, ''])('project image %j', async (url) => {
     const body = { title: 'P', description: 'D', projectImageUrl: url };
     expect((await call(projects.POST, 'POST', '/api/projects', { body })).status).toBe(400);
   });
 
-  // Browsers read "/\" as "//" and strip tabs / line breaks, so all of these would lead to another site
-  const OFFSITE_LINKS = ['//evil.example', '/\\evil.example', '\\\\evil.example', '/\t/evil.example', '/\n/evil.example'];
+  it('project image may be a path of this site, so next/image can optimize it', async () => {
+    const body = { title: 'P', description: 'D', projectImageUrl: '/projects/portfolio.jpg' };
+    const created = await call(projects.POST, 'POST', '/api/projects', { body });
+    expect(created.status).toBe(201);
+    expect(created.json.data.projectImageUrl).toBe('/projects/portfolio.jpg');
+  });
 
   it.each([...DANGEROUS_URLS, ...OFFSITE_LINKS])('hero button link %j', async (url) => {
     expect((await call(hero.PUT, 'PUT', '/api/hero', { body: { ...validHero, primaryButtonUrl: url } })).status).toBe(400);
