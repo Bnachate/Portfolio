@@ -53,9 +53,12 @@ export async function parseBody<S extends z.ZodType>(request: Request, schema: S
   return result.data;
 }
 
+// Largest Postgres `integer`: a bigger id makes the query fail (500) instead of finding no row
+export const MAX_ID = 2_147_483_647;
+
 export function parseId(raw: string): number {
   const id = Number(raw);
-  if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, 'Identifiant invalide');
+  if (!Number.isInteger(id) || id <= 0 || id > MAX_ID) throw new HttpError(400, 'Identifiant invalide');
   return id;
 }
 

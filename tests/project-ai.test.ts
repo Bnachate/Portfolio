@@ -109,6 +109,8 @@ describe('AI section of a project', () => {
     expect((await getAi(99999)).status).toBe(404);
     expect((await putAi(99999, AI)).status).toBe(404);
     expect((await getAi('abc')).status).toBe(400);
+    // Beyond the Postgres integer range: refused before reaching the database (was a 500)
+    expect((await getAi('99999999999')).status).toBe(400);
   });
 
   it('goes away with its project', async () => {

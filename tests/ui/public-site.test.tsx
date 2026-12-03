@@ -354,6 +354,9 @@ describe('Case study page', () => {
     vi.mocked(findProject).mockResolvedValue(null);
     await expect(page('999')).rejects.toThrow('NEXT_NOT_FOUND');
     await expect(page('abc')).rejects.toThrow('NEXT_NOT_FOUND');
+    // Beyond the Postgres integer range: the database would answer an error, not "no row"
+    await expect(page('99999999999')).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(findProject).not.toHaveBeenCalledWith(99999999999);
   });
 });
 
