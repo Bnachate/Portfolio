@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { ApiError } from '@/app/config/api.config';
 import { routerMock } from './setup-ui';
 import { LoginForm as LoginPage } from '@/app/auth/login/LoginForm';
 import { login } from '@/app/services/auth.service';
@@ -11,7 +11,7 @@ vi.mock('@/app/services/auth.service', () => ({ login: vi.fn(), logout: vi.fn() 
 const loginMock = vi.mocked(login);
 
 const apiError = (status: number, message: string) =>
-  new AxiosError('Request failed', String(status), undefined, undefined, { status, data: { message } } as AxiosResponse);
+  new ApiError(status, message);
 
 async function submit(email = 'admin@example.com', password = 'secret-password') {
   const user = userEvent.setup();

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { ApiError } from '@/app/config/api.config';
 import { CompaniesTab } from '@/app/components/admin/CompaniesTab';
 import { ReadOnlyProvider } from '@/app/admin/ReadOnlyContext';
 import * as companiesService from '@/app/services/admin/companies.service';
@@ -31,7 +31,7 @@ const COMPANIES: Company[] = [
 ];
 
 const apiError = (status: number, message: string) =>
-  new AxiosError('Request failed', String(status), undefined, undefined, { status, data: { message } } as AxiosResponse);
+  new ApiError(status, message);
 
 function renderTab(readOnly = false) {
   render(

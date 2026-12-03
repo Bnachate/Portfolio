@@ -2,12 +2,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { ApiError } from '@/app/config/api.config';
 import { ExperienceTab } from '@/app/components/admin/ExperienceTab';
 import { ProjectsTab } from '@/app/components/admin/ProjectsTab';
 import { ReadOnlyProvider } from '@/app/admin/ReadOnlyContext';
 import * as experiencesService from '@/app/services/admin/experiences.service';
 import * as projectsService from '@/app/services/admin/projects.service';
+import * as tagsService from '@/app/services/admin/tags.service';
 import type { Experience, Project, TagWithDomain } from '@/app/types/api';
 
 vi.mock('@/app/services/admin/experiences.service', () => ({
@@ -16,9 +17,8 @@ vi.mock('@/app/services/admin/experiences.service', () => ({
   updateExperience: vi.fn(),
   deleteExperience: vi.fn(),
   reorderExperiences: vi.fn(),
-  getTags: vi.fn(),
-  createTag: vi.fn(),
 }));
+vi.mock('@/app/services/admin/tags.service', () => ({ getTags: vi.fn(), createTag: vi.fn() }));
 // Case study pages: on by default in these tests (the code stays covered), switched off per test
 const flags = vi.hoisted(() => ({ caseStudies: true }));
 vi.mock('@/app/config/content', async (importOriginal) => ({
@@ -38,6 +38,7 @@ vi.mock('@/app/services/admin/projects.service', () => ({
 }));
 const exp = vi.mocked(experiencesService);
 const proj = vi.mocked(projectsService);
+const tagsSvc = vi.mocked(tagsService);
 
 const TAGS: TagWithDomain[] = [
   { id: 1, name: 'Java', domainId: 2 },
@@ -90,14 +91,14 @@ const PROJECT: Project = {
 const SECOND_PROJECT: Project = { ...PROJECT, id: 21, title: 'API Next.js', githubUrl: null, position: 4 };
 
 const apiError = (message: string) =>
-  new AxiosError('Bad Request', '400', undefined, undefined, { status: 400, data: { message } } as AxiosResponse);
+  new ApiError(400, message);
 const withMode = (readOnly: boolean, ui: React.ReactNode) => <ReadOnlyProvider value={readOnly}>{ui}</ReadOnlyProvider>;
 const rowOf = (text: string) => screen.getByText(text).closest('tr')!;
 const jobs = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1]!.querySelector('span')!.textContent);
 
 beforeEach(() => {
   flags.caseStudies = true;
-  exp.getTags.mockResolvedValue([...TAGS]);
+  tagsSvc.getTags.mockResolvedValue([...TAGS]);
   exp.getExperiences.mockResolvedValue([{ ...EXPERIENCE }, { ...OLDER }]);
   proj.getProjects.mockResolvedValue([{ ...PROJECT }, { ...SECOND_PROJECT }]);
 });
@@ -186,7 +187,7 @@ describe('ExperienceTab (admin)', () => {
   });
 
   it('creates a missing tag from the experience form', async () => {
-    exp.createTag.mockResolvedValue({ id: 3, name: 'Go', domainId: null });
+    tagsSvc.createTag.mockResolvedValue({ id: 3, name: 'Go', domainId: null });
     const user = userEvent.setup();
     render(withMode(false, <ExperienceTab />));
     await screen.findByText('Développeur Vue.js');
@@ -196,7 +197,7 @@ describe('ExperienceTab (admin)', () => {
     await user.type(within(dialog).getByLabelText('Nom du nouveau tag'), 'Go');
     await user.click(within(dialog).getByRole('button', { name: 'Créer le tag' }));
 
-    expect(exp.createTag).toHaveBeenCalledWith('Go');
+    expect(tagsSvc.createTag).toHaveBeenCalledWith('Go');
     const selected = within(dialog).getByRole('list', { name: 'Tags sélectionnés' });
     expect(within(selected).getByText('Go')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Tags')).toHaveTextContent('1 tag sélectionné');
@@ -358,10 +359,7 @@ describe('ProjectsTab (admin)', () => {
   });
 
   it('a project changed elsewhere is not overwritten: the message shows and the list reloads', async () => {
-    const conflict = new AxiosError('Conflict', '409', undefined, undefined, {
-      status: 409,
-      data: { message: 'Ce projet a été modifié entre-temps (dans un autre onglet ?).' },
-    } as AxiosResponse);
+    const conflict = new ApiError(409, 'Ce projet a été modifié entre-temps (dans un autre onglet ?).');
     proj.updateProject.mockRejectedValue(conflict);
     const user = userEvent.setup();
     render(withMode(false, <ProjectsTab />));

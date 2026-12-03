@@ -41,6 +41,12 @@ describe('rateLimit', () => {
     await expect(rateLimit(request(ip), 'contact', options)).resolves.toBeUndefined();
   });
 
+  it('blocks brute force sent in parallel: no more than `limit` requests get through', async () => {
+    const ip = { 'x-forwarded-for': '203.0.113.25' };
+    const results = await Promise.allSettled(Array.from({ length: 5 }, () => rateLimit(request(ip), 'burst', options)));
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(options.limit);
+  });
+
   it('lets the client through again once the window has passed', async () => {
     const ip = { 'x-forwarded-for': '203.0.113.30' };
     await rateLimit(request(ip), 'window', options);

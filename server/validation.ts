@@ -26,13 +26,16 @@ const link = z
   .refine(noControlChars, 'Lien invalide (#ancre, /chemin ou URL http(s))')
   .regex(/^(#|\/(?![/\\])|https?:\/\/)/, 'Lien invalide (#ancre, /chemin ou URL http(s))');
 
-// An image of this site (/logos/x.png) or an http(s) URL; empty -> null. Never "//host" or "/\\host" (another site).
-const optionalImageUrl = z
+// An image of this site (/logos/x.png, optimized by next/image) or an http(s) URL. Never "//host" or "/\\host" (another site).
+const imageUrl = z
   .string()
   .trim()
   .max(2000)
   .refine(noControlChars, 'Image invalide (/chemin ou URL http(s))')
-  .regex(/^(\/(?![/\\])|https?:\/\/)/, 'Image invalide (/chemin ou URL http(s))')
+  .regex(/^(\/(?![/\\])|https?:\/\/)/, 'Image invalide (/chemin ou URL http(s))');
+
+// Same, optional: empty -> null
+const optionalImageUrl = imageUrl
   .or(z.literal(''))
   .nullish()
   .transform((value: string | null | undefined) => value || null);
@@ -84,7 +87,7 @@ export const loginSchema = z.object({
 const projectFields = {
   title: shortText(200),
   description: shortText(5000),
-  projectImageUrl: httpUrl,
+  projectImageUrl: imageUrl,
   githubUrl: optionalHttpUrl,
   demoUrl: optionalHttpUrl,
   position,

@@ -36,7 +36,7 @@ Check `package.json` first; skip what exists. Commit the setup with the tests.
 - `npm i -D @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom`
 - `vitest.config.ts`: `include: ['tests/**/*.test.{ts,tsx}']`.
 - UI tests live in `tests/ui/*.test.tsx`, start with `// @vitest-environment jsdom`, import `@testing-library/jest-dom/vitest`, and call `cleanup()` in `afterEach` if not automatic.
-- Mock what needs Next.js: `vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))`. Mock the API layer, not axios: `vi.mock('@/app/services/admin/tags.service')`.
+- Mock what needs Next.js: `vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))`. Mock the API layer, not `fetch`: `vi.mock('@/app/services/admin/tags.service')`.
 - Admin components: render inside `<ReadOnlyProvider value={true|false}>` to test both modes.
 - Radix dialogs and dropdowns render in a portal: query with `screen`, not the render container.
 

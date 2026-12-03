@@ -8,15 +8,14 @@ import * as experiencesService from '@/app/services/admin/experiences.service';
 import * as contactsService from '@/app/services/admin/contacts.service';
 import { logout } from '@/app/services/auth.service';
 import type { ContactMessage } from '@/app/types/api';
-import apiClient from '@/app/config/api.config';
-import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import * as tagsService from '@/app/services/admin/tags.service';
+import { api, ApiError } from '@/app/config/api.config';
 
-// Runs the API client's error interceptor as if a request answered 401
-type Rejected = (error: AxiosError) => Promise<never>;
-const expireSession = () =>
-  (apiClient.interceptors.response as unknown as { handlers: { rejected: Rejected }[] }).handlers[0]!.rejected(
-    new AxiosError('Request failed', '401', { url: '/tags' } as InternalAxiosRequestConfig, undefined, { status: 401, data: {} } as AxiosResponse),
-  );
+// An admin call answered 401, as when the session expired
+const expireSession = () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ message: 'Non authentifié' }, { status: 401 })));
+  return api.get('/tags').finally(() => vi.unstubAllGlobals());
+};
 
 vi.mock('@/app/services/admin/experiences.service', () => ({
   getExperiences: vi.fn(),
@@ -24,9 +23,8 @@ vi.mock('@/app/services/admin/experiences.service', () => ({
   updateExperience: vi.fn(),
   deleteExperience: vi.fn(),
   reorderExperiences: vi.fn(),
-  getTags: vi.fn(),
-  createTag: vi.fn(),
 }));
+vi.mock('@/app/services/admin/tags.service', () => ({ getTags: vi.fn(), createTag: vi.fn() }));
 vi.mock('@/app/services/admin/contacts.service', () => ({
   getContacts: vi.fn(),
   updateContactStatus: vi.fn(),
@@ -48,7 +46,7 @@ const message = (id: number, status: ContactMessage['status']): ContactMessage =
 
 beforeEach(() => {
   vi.mocked(experiencesService.getExperiences).mockResolvedValue([]);
-  vi.mocked(experiencesService.getTags).mockResolvedValue([]);
+  vi.mocked(tagsService.getTags).mockResolvedValue([]);
   vi.mocked(contactsService.getContacts).mockResolvedValue([]);
 });
 
@@ -111,12 +109,12 @@ describe('AdminDashboard (admin)', () => {
     routerMock.replace.mockClear();
     const { unmount } = render(<AdminDashboard readOnly={false} />);
 
-    await expect(expireSession()).rejects.toBeInstanceOf(AxiosError);
+    await expect(expireSession()).rejects.toBeInstanceOf(ApiError);
     expect(routerMock.replace).toHaveBeenCalledWith('/auth/login');
 
     unmount();
     routerMock.replace.mockClear();
-    await expect(expireSession()).rejects.toBeInstanceOf(AxiosError);
+    await expect(expireSession()).rejects.toBeInstanceOf(ApiError);
     expect(routerMock.replace).not.toHaveBeenCalled();
   });
 });
@@ -125,7 +123,7 @@ describe('AdminDashboard (session expiry, read-only)', () => {
   it('never redirects a visitor', async () => {
     routerMock.replace.mockClear();
     render(<AdminDashboard readOnly />);
-    await expect(expireSession()).rejects.toBeInstanceOf(AxiosError);
+    await expect(expireSession()).rejects.toBeInstanceOf(ApiError);
     expect(routerMock.replace).not.toHaveBeenCalled();
   });
 });

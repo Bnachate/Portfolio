@@ -13,10 +13,9 @@ import {
   updateExperience,
   deleteExperience,
   reorderExperiences,
-  getTags,
-  createTag,
   type ExperiencePayload,
 } from "@/app/services/admin/experiences.service";
+import { createTag, getTags } from "@/app/services/admin/tags.service";
 import { getErrorMessage, isConflict } from "@/app/config/api.config";
 import { formatPeriod } from "@/app/components/experience/format";
 import type { Experience, Tag } from "@/app/types/api";

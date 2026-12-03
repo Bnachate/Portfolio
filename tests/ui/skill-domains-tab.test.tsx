@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { ApiError } from '@/app/config/api.config';
 import { SkillDomainsTab } from '@/app/components/admin/SkillDomainsTab';
 import { ReadOnlyProvider } from '@/app/admin/ReadOnlyContext';
 import * as domainsService from '@/app/services/admin/skill-domains.service';
@@ -62,7 +62,7 @@ describe('SkillDomainsTab (admin)', () => {
 
   it('shows the server error for a duplicate name', async () => {
     service.createSkillDomain.mockRejectedValue(
-      new AxiosError('409', '409', undefined, undefined, { status: 409, data: { message: 'Ce domaine existe déjà' } } as AxiosResponse),
+      new ApiError(409, 'Ce domaine existe déjà'),
     );
     const user = userEvent.setup();
     await renderTab();
@@ -90,7 +90,7 @@ describe('SkillDomainsTab (admin)', () => {
   });
 
   it('asks in a modal before deleting, saying where its tags go', async () => {
-    service.deleteSkillDomain.mockResolvedValue({} as AxiosResponse);
+    service.deleteSkillDomain.mockResolvedValue(undefined);
     const user = userEvent.setup();
     await renderTab();
 
@@ -105,7 +105,7 @@ describe('SkillDomainsTab (admin)', () => {
 
   it('keeps the modal open and locked while the deletion runs', async () => {
     let finish!: () => void;
-    service.deleteSkillDomain.mockReturnValue(new Promise((resolve) => (finish = () => resolve({} as AxiosResponse))));
+    service.deleteSkillDomain.mockReturnValue(new Promise((resolve) => (finish = () => resolve(undefined))));
     const user = userEvent.setup();
     await renderTab();
 

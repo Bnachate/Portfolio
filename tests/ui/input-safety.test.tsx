@@ -19,7 +19,7 @@ import { sendContactMessage, getContacts } from '@/app/services/admin/contacts.s
 import { login } from '@/app/services/auth.service';
 import { getHero, saveHero } from '@/app/services/admin/hero.service';
 import { createProject, getProjects } from '@/app/services/admin/projects.service';
-import { createExperience, getExperiences, getTags } from '@/app/services/admin/experiences.service';
+import { createExperience, getExperiences } from '@/app/services/admin/experiences.service';
 import * as tagsService from '@/app/services/admin/tags.service';
 import { getPublicHero } from '@/server/services/hero';
 import { findProject, listProjects, type ProjectDTO } from '@/server/services/projects';
@@ -51,8 +51,6 @@ vi.mock('@/app/services/admin/experiences.service', () => ({
   updateExperience: vi.fn(),
   deleteExperience: vi.fn(),
   reorderExperiences: vi.fn(),
-  getTags: vi.fn(),
-  createTag: vi.fn(),
 }));
 // Public pages are server components reading the database through these services
 vi.mock('@/server/services/hero', () => ({ getPublicHero: vi.fn() }));
@@ -100,7 +98,7 @@ const HERO: HeroData = {
 
 beforeEach(() => {
   delete (window as { __xss?: number }).__xss;
-  vi.mocked(getTags).mockResolvedValue([{ id: 1, name: 'Java', domainId: null }]);
+  vi.mocked(tagsService.getTags).mockResolvedValue([{ id: 1, name: 'Java', domainId: null }]);
   vi.mocked(getExperiences).mockResolvedValue([]);
   vi.mocked(getProjects).mockResolvedValue([]);
   vi.mocked(getHero).mockResolvedValue({ ...HERO });

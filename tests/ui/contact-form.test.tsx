@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { ApiError } from '@/app/config/api.config';
 import { ContactForm } from '@/app/components/contact/ContactForm';
 import { sendContactMessage } from '@/app/services/admin/contacts.service';
 
@@ -10,7 +10,7 @@ vi.mock('@/app/services/admin/contacts.service', () => ({ sendContactMessage: vi
 const send = vi.mocked(sendContactMessage);
 
 const apiError = (status: number, message: string) =>
-  new AxiosError('Request failed', String(status), undefined, undefined, { status, data: { message } } as AxiosResponse);
+  new ApiError(status, message);
 
 async function fillForm() {
   const user = userEvent.setup();
