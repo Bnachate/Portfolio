@@ -74,7 +74,9 @@ The use-case catalogue mapping every use case to its tests is `.claude/skills/te
 
 ## Project skills
 
-Workflows live in `.claude/skills/`: `implement-feature` (full feature delivery, orchestrates the others), `db-change`, `api-resource`, `test-usecases` (use-case catalogue in `.claude/skills/test-usecases/usecases.md` + API, unit, UI and Playwright tests), `ship` (checks, commit, push), `prod-db` (production data operations the user runs) and `smoke-check`.
+Workflows live in `.claude/skills/`: `implement-feature` (full feature delivery, orchestrates the others), `db-change`, `api-resource`, `test-usecases` (use-case catalogue in `.claude/skills/test-usecases/usecases.md` + API, unit, UI and Playwright tests), `ship` (checks, commit, push), `prod-db` (production data operations the user runs), `smoke-check` and `case-study` (user-only: writes a project's case-study texts with Brahim).
+
+**Automations** (`.claude/settings.json`, `.mcp.json`): after every Edit/Write, `.claude/hooks/eslint-fix.mjs` runs `eslint --fix` on the file (`app/`, `server/`, `scripts/`, `tests/`, `e2e/`) and reports remaining errors: fix them at once. `.claude/hooks/protect-files.mjs` refuses edits to `.env*` (except `.env.example`) and `package-lock.json` (use `npm install`). The `context7` MCP server gives current docs for Next 16, React 19, Tailwind 4, Drizzle and Zod 4: use it before relying on memory for these APIs.
 
 **Recommend the relevant skill proactively.** Whenever a request or the current state of the work matches a trigger below, name the skill to the user (in French, one line, with the reason) before or while acting, even if they did not ask. If a request matches none, say nothing.
 
@@ -88,6 +90,7 @@ Workflows live in `.claude/skills/`: `implement-feature` (full feature delivery,
 | Data must change in production: content, admin account, backfill (not schema: migrations run on deploy) | `/prod-db` |
 | A change affects visitors, security, headers, SEO or routes; or after the user merges such a change | `/smoke-check` (local before shipping, production after merge) |
 | Production misbehaves after a deploy | `/smoke-check` on production first, then investigate |
+| A project's case study must be written or updated | `/case-study` |
 
 ## Accessibility
 
