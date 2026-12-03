@@ -1,6 +1,7 @@
 import { getCachedPublicHero, findCachedProject } from "@/server/cache";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { MAX_ID } from "@/server/http";
 import { CASE_STUDIES_ENABLED } from "@/app/config/content";
 import { SiteHeader } from "@/app/components/site/SiteHeader";
 import { SiteFooter } from "@/app/components/site/SiteFooter";
@@ -22,7 +23,7 @@ type Props = { params: Promise<{ id: string }> };
 // Only positive integer ids reach the database
 async function loadProject(rawId: string): Promise<ProjectDTO | null> {
   const id = Number(rawId);
-  if (!Number.isInteger(id) || id <= 0) return null;
+  if (!Number.isInteger(id) || id <= 0 || id > MAX_ID) return null;
   return findCachedProject(id);
 }
 

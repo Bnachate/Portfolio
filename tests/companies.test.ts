@@ -67,7 +67,7 @@ describe('companies', () => {
     expect((await byName('Ipocamp')).experienceCount).toBe(1);
   });
 
-  it('updates the context, sector and website; renaming changes the slug and the positions', async () => {
+  it('updates the context, sector and website; renaming keeps the slug (old links still work) and updates the positions', async () => {
     const id = (await byName('Nouvelle Boîte & Cie')).id;
     const { status, json } = await patch(id, {
       name: 'Acme',
@@ -76,9 +76,9 @@ describe('companies', () => {
       context: 'Premier paragraphe.\n\n- un point',
     });
     expect(status).toBe(200);
-    expect(json.data).toMatchObject({ name: 'Acme', slug: 'acme', sector: 'Industrie', websiteUrl: 'https://acme.example/' });
+    expect(json.data).toMatchObject({ name: 'Acme', slug: 'nouvelle-boite-cie', sector: 'Industrie', websiteUrl: 'https://acme.example/' });
     const positions = (await call(experiencesRoute.GET, 'GET', '/api/experiences')).json.data.filter((e: { companyId: number }) => e.companyId === id);
-    expect(positions.map((e: { company: string; companySlug: string }) => [e.company, e.companySlug])).toEqual([['Acme', 'acme']]);
+    expect(positions.map((e: { company: string; companySlug: string }) => [e.company, e.companySlug])).toEqual([['Acme', 'nouvelle-boite-cie']]);
 
     // Empty optional fields are cleared
     expect((await patch(id, { sector: '', websiteUrl: '' })).json.data).toMatchObject({ sector: null, websiteUrl: null });
@@ -102,10 +102,12 @@ describe('companies', () => {
   });
 
   it('gives a unique slug to names that read the same', async () => {
-    await createExperience('Acme!');
-    expect((await byName('Acme!')).slug).toBe('acme-2');
-    await createExperience('Acme?');
-    expect((await byName('Acme?')).slug).toBe('acme-3');
+    await createExperience('Slug Corp');
+    expect((await byName('Slug Corp')).slug).toBe('slug-corp');
+    await createExperience('Slug Corp!');
+    expect((await byName('Slug Corp!')).slug).toBe('slug-corp-2');
+    await createExperience('Slug Corp?');
+    expect((await byName('Slug Corp?')).slug).toBe('slug-corp-3');
     expect(slugify('Été & Hiver')).toBe('ete-hiver');
     expect(slugify('!!!')).toBe('entreprise');
   });

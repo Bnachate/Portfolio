@@ -53,13 +53,13 @@ export function slugify(name: string): string {
 }
 
 /** A slug no other company uses: "acme", then "acme-2", "acme-3"... */
-async function uniqueSlug(tx: Executor, name: string, exceptId?: number): Promise<string> {
+async function uniqueSlug(tx: Executor, name: string): Promise<string> {
   const base = slugify(name);
   const rows = await tx
-    .select({ id: companies.id, slug: companies.slug })
+    .select({ slug: companies.slug })
     .from(companies)
     .where(sql`${companies.slug} = ${base} or ${companies.slug} like ${`${base}-%`}`);
-  const taken = new Set(rows.filter((row: { id: number; slug: string }) => row.id !== exceptId).map((row: { id: number; slug: string }) => row.slug));
+  const taken = new Set(rows.map((row: { slug: string }) => row.slug));
   if (!taken.has(base)) return base;
   let n = 2;
   while (taken.has(`${base}-${n}`)) n++;
@@ -111,7 +111,7 @@ export async function updateCompany(id: number, { expectedUpdatedAt, ...changes 
         .where(and(sameName(changes.name), ne(companies.id, id)))
         .limit(1);
       if (duplicate) throw new HttpError(409, 'Cette entreprise existe déjà');
-      values.slug = await uniqueSlug(tx, changes.name, id);
+      // The slug is kept: /experience/<slug> may already be on Google or in a CV
       // Keep the deprecated copy on the positions in step with the new name
       await tx.update(experiences).set({ company: changes.name }).where(eq(experiences.companyId, id));
     }
