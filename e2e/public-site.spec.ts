@@ -119,7 +119,7 @@ test.describe('Public site (visitor)', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Contexte' })).toBeVisible();
     await expect(page.getByRole('listitem').filter({ hasText: 'un Scrum Master' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Poste actuel : Développeur Full-Stack Vue.js / Java' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Développeur Vue.js' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Développeur Vue.js / React.js' })).toBeVisible();
 
     await page.getByRole('navigation', { name: "Fil d'Ariane" }).getByRole('link', { name: 'Expérience' }).click();
     await expect(page).toHaveURL('/experience');

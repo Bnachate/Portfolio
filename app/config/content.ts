@@ -33,7 +33,7 @@ export const TILE_TEXTS = {
 export type EducationItem = { period: string; title: string; school: string };
 
 export const EDUCATION: EducationItem[] = [
-  { period: "2020 – 2021", title: "Code & Go, bootcamp de développement", school: "Coding Academy by Epitech Paris" },
+  { period: "2020 – 2021", title: "Code & Go, titre RNCP Intégrateur Développeur Web (Bac+2)", school: "Coding Academy by Epitech Paris" },
   { period: "2014 – 2017", title: "Master Digital Marketing", school: "INSEEC Business School" },
   { period: "2010 – 2014", title: "Licence Sciences Économiques et Gestion", school: "Université Paris-Est Marne-la-Vallée" },
 ];
