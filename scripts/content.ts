@@ -42,18 +42,19 @@ export const EXPERIENCES: ExperienceContent[] = [
     stack: WEBORAMA_STACK,
   },
   {
-    job: 'Développeur Vue.js',
+    job: 'Développeur Vue.js / React.js',
     company: 'Weborama',
     startDate: '2023-01-01',
     endDate: '2026-01-01',
     description: [
-      '• Conception, développement et maintenance d’applications front-end en Vue.js 3 (Composition API, TypeScript)',
+      '• Référent front-end dans une équipe agile (Scrum master, PO, 2 développeurs front, 4 développeurs back)',
+      '• Conception, développement et maintenance d’applications front-end en Vue.js 3 (Composition API, TypeScript) et React',
       '• Structuration de composants réutilisables et intégration de maquettes Figma et de design systems',
       '• Collaboration avec les équipes UX/UI, back-end et produit, création des tickets des nouvelles features',
       '• Tests unitaires (Vitest, Jest) et e2e (Playwright), suivi des livraisons et corrections de bugs',
       '• Revues de code, pair-programming et réduction de la dette technique',
     ].join('\n'),
-    stack: [...WEBORAMA_STACK, 'Playwright'],
+    stack: [...WEBORAMA_STACK, 'React', 'Playwright'],
   },
   {
     job: 'Développeur React / Node.js',
