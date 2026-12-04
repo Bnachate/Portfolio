@@ -46,7 +46,7 @@ export default async function Home(): Promise<JSX.Element> {
       </div>
       <main>
         <div className={`bg-ink ${gutter} pb-24 text-on-ink`}>
-          <Container className="flex flex-wrap items-end gap-x-[72px] gap-y-14 pt-[88px]">
+          <Container className="flex flex-wrap items-start gap-x-[72px] gap-y-14 pt-[88px]">
             <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-7">
               {hero.availabilityEnabled && (
                 <p className="flex items-center gap-2.5 font-display text-base font-medium text-line">
