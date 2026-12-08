@@ -101,8 +101,25 @@ export default async function Home(): Promise<JSX.Element> {
           </Container>
         </div>
 
+        {/* Profile */}
+        <Section className="pt-[72px]">
+          <div className="flex flex-wrap gap-x-[72px] gap-y-10">
+            <h2 className="min-w-0 flex-[1_1_320px] font-display text-[clamp(32px,4vw,44px)] font-bold leading-[1.08] tracking-[-0.025em] text-balance">
+              {PROFILE.title}
+            </h2>
+            <div className="flex min-w-0 max-w-[64ch] flex-[1.6_1_480px] flex-col gap-5 text-[19px] leading-[1.7] text-slate">
+              {PROFILE.paragraphs.map((paragraph: string) => (
+                <p key={paragraph.slice(0, 24)}>{paragraph}</p>
+              ))}
+              <TextLink variant="underline" href="/experience">
+                Lire tout mon parcours
+              </TextLink>
+            </div>
+          </div>
+        </Section>
+
         {/* Entry tiles towards the dedicated pages */}
-        <Section className="pt-[72px]" aria-label="Pages du portfolio">
+        <Section className="pt-28" aria-label="Pages du portfolio">
           <ul className="flex flex-wrap gap-5">
             {tiles.map((tile: Tile) => (
               <li key={tile.href} className="flex min-w-0 flex-[1_1_320px]">
@@ -117,23 +134,6 @@ export default async function Home(): Promise<JSX.Element> {
               </li>
             ))}
           </ul>
-        </Section>
-
-        {/* Profile */}
-        <Section className="pt-28">
-          <div className="flex flex-wrap gap-x-[72px] gap-y-10">
-            <h2 className="min-w-0 flex-[1_1_320px] font-display text-[clamp(32px,4vw,44px)] font-bold leading-[1.08] tracking-[-0.025em] text-balance">
-              {PROFILE.title}
-            </h2>
-            <div className="flex min-w-0 max-w-[64ch] flex-[1.6_1_480px] flex-col gap-5 text-[19px] leading-[1.7] text-slate">
-              {PROFILE.paragraphs.map((paragraph: string) => (
-                <p key={paragraph.slice(0, 24)}>{paragraph}</p>
-              ))}
-              <TextLink variant="underline" href="/experience">
-                Lire tout mon parcours
-              </TextLink>
-            </div>
-          </div>
         </Section>
 
         {/* Most recent position */}
