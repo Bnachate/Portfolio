@@ -1,3 +1,4 @@
+import 'server-only';
 import path from 'node:path';
 import postgres from 'postgres';
 import { PGlite } from '@electric-sql/pglite';
