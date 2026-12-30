@@ -14,6 +14,7 @@ import SkillsPage from '@/app/competences/page';
 import ContactPage from '@/app/contact/page';
 import LegalNoticePage from '@/app/mentions-legales/page';
 import NotFound from '@/app/not-found';
+import ErrorPage from '@/app/error';
 import { listPublishedAi, type ProjectAiDTO } from '@/server/services/project-ai';
 import sitemap from '@/app/sitemap';
 import { getPublicHero } from '@/server/services/hero';
@@ -556,6 +557,18 @@ describe('404 page', () => {
     render(await NotFound());
     expect(screen.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Liens du pied de page' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Error page', () => {
+  it('says in French that the page failed, without the error details, and offers to retry or go home', async () => {
+    const retry = vi.fn();
+    const { container } = render(<ErrorPage error={new Error('database down')} retry={retry} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Une erreur est survenue' })).toBeInTheDocument();
+    expect(container).not.toHaveTextContent('database down');
+    expect(screen.getByRole('link', { name: "Retour à l'accueil" })).toHaveAttribute('href', '/');
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(retry).toHaveBeenCalledOnce();
   });
 });
 
